@@ -64,7 +64,14 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(redirectUrl);
   }
 
-  if (isLoginRoute(pathname) && user) {
+  // Server actions POST back to the page that called them. After phone OTP
+  // verification the session already exists, so redirecting that POST away
+  // from /login/verify drops the profile setup and the client sees an
+  // unexpected response. Let the action finish; the form then goes to the dashboard.
+  const isServerAction =
+    request.method === "POST" && request.headers.has("next-action");
+
+  if (isLoginRoute(pathname) && user && !isServerAction) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
