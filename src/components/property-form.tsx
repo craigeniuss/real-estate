@@ -1,0 +1,141 @@
+import { PROPERTY_STAGES, STAGE_LABELS } from "@/lib/constants";
+import type { Property } from "@/lib/types";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { Field } from "@/components/field";
+
+export function PropertyForm({
+  action,
+  property,
+  submitLabel,
+}: {
+  action: (formData: FormData) => Promise<void>;
+  property?: Property;
+  submitLabel: string;
+}) {
+  return (
+    <form action={action} className="grid gap-4 md:grid-cols-2">
+      <div className="md:col-span-2">
+        <Field label="Address" htmlFor="address">
+          <Input id="address" name="address" required defaultValue={property?.address ?? ""} />
+        </Field>
+      </div>
+      <Field label="Public slug" htmlFor="slug">
+        <Input
+          id="slug"
+          name="slug"
+          placeholder="auto from address"
+          defaultValue={property?.slug ?? ""}
+        />
+      </Field>
+      <Field label="Stage" htmlFor="stage">
+        <Select id="stage" name="stage" defaultValue={property?.stage ?? "hopeful"}>
+          {PROPERTY_STAGES.map((stage) => (
+            <option key={stage} value={stage}>
+              {STAGE_LABELS[stage]}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Field label="Price" htmlFor="price">
+        <Input id="price" name="price" type="number" defaultValue={property?.price ?? ""} />
+      </Field>
+      <Field label="Beds" htmlFor="beds">
+        <Input id="beds" name="beds" type="number" step="0.5" defaultValue={property?.beds ?? ""} />
+      </Field>
+      <Field label="Baths" htmlFor="baths">
+        <Input id="baths" name="baths" type="number" step="0.5" defaultValue={property?.baths ?? ""} />
+      </Field>
+      <Field label="Square feet" htmlFor="square_feet">
+        <Input
+          id="square_feet"
+          name="square_feet"
+          type="number"
+          defaultValue={property?.square_feet ?? ""}
+        />
+      </Field>
+      <Field label="ERTS / BBA expiration" htmlFor="erts_bba_expiration">
+        <Input
+          id="erts_bba_expiration"
+          name="erts_bba_expiration"
+          type="date"
+          defaultValue={property?.erts_bba_expiration ?? ""}
+        />
+      </Field>
+      <Field label="Seller disclosure deadline" htmlFor="seller_disclosure_deadline">
+        <Input
+          id="seller_disclosure_deadline"
+          name="seller_disclosure_deadline"
+          type="date"
+          defaultValue={property?.seller_disclosure_deadline ?? ""}
+        />
+      </Field>
+      <Field label="Due diligence deadline" htmlFor="due_diligence_deadline">
+        <Input
+          id="due_diligence_deadline"
+          name="due_diligence_deadline"
+          type="date"
+          defaultValue={property?.due_diligence_deadline ?? ""}
+        />
+      </Field>
+      <Field label="Finance deadline" htmlFor="finance_deadline">
+        <Input
+          id="finance_deadline"
+          name="finance_deadline"
+          type="date"
+          defaultValue={property?.finance_deadline ?? ""}
+        />
+      </Field>
+      <Field label="Appraisal deadline" htmlFor="appraisal_deadline">
+        <Input
+          id="appraisal_deadline"
+          name="appraisal_deadline"
+          type="date"
+          defaultValue={property?.appraisal_deadline ?? ""}
+        />
+      </Field>
+      <Field label="Settlement deadline" htmlFor="settlement_deadline">
+        <Input
+          id="settlement_deadline"
+          name="settlement_deadline"
+          type="date"
+          defaultValue={property?.settlement_deadline ?? ""}
+        />
+      </Field>
+      <Field label="Earnest money" htmlFor="earnest_money">
+        <Input
+          id="earnest_money"
+          name="earnest_money"
+          type="number"
+          defaultValue={property?.earnest_money ?? ""}
+        />
+      </Field>
+      <Field label="Commissions" htmlFor="commissions">
+        <Input
+          id="commissions"
+          name="commissions"
+          defaultValue={property?.commissions ?? ""}
+        />
+      </Field>
+      <div className="md:col-span-2">
+        <Field label="Notes" htmlFor="notes">
+          <Textarea id="notes" name="notes" defaultValue={property?.notes ?? ""} />
+        </Field>
+      </div>
+      <label className="flex items-center gap-2 text-sm font-semibold md:col-span-2">
+        <input
+          type="checkbox"
+          name="public_visible"
+          defaultChecked={property?.public_visible ?? false}
+          className="h-4 w-4"
+        />
+        Public page visible to anyone with the link
+      </label>
+      <div className="md:col-span-2">
+        <Button type="submit">{submitLabel}</Button>
+      </div>
+    </form>
+  );
+}

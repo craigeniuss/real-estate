@@ -1,0 +1,108 @@
+import type { ContactStatus, PropertyStage } from "./constants";
+
+export type { ContactStatus, PropertyStage };
+
+export type Profile = {
+  id: string;
+  name: string | null;
+  phone: string | null;
+  email: string | null;
+  brokerage: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Group = {
+  id: string;
+  name: string;
+  description: string | null;
+  user_id: string;
+};
+
+export type Contact = {
+  id: string;
+  user_id: string;
+  name: string;
+  status: ContactStatus;
+  last_touch: string | null;
+  follow_up_date: string | null;
+  phone: string | null;
+  phone_2: string | null;
+  email: string | null;
+  email_2: string | null;
+  notes: string | null;
+  group_id: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Property = {
+  id: string;
+  user_id: string;
+  address: string;
+  slug: string;
+  stage: PropertyStage;
+  price: number | null;
+  beds: number | null;
+  baths: number | null;
+  square_feet: number | null;
+  notes: string | null;
+  erts_bba_expiration: string | null;
+  seller_disclosure_deadline: string | null;
+  due_diligence_deadline: string | null;
+  finance_deadline: string | null;
+  appraisal_deadline: string | null;
+  settlement_deadline: string | null;
+  earnest_money: number | null;
+  commissions: string | null;
+  public_visible: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type PropertyPhoto = {
+  id: string;
+  property_id: string;
+  url: string;
+  caption: string | null;
+  order: number;
+};
+
+export type ContactInput = {
+  name: string;
+  status: ContactStatus;
+  last_touch: string | null;
+  follow_up_date: string | null;
+  phone: string | null;
+  phone_2: string | null;
+  email: string | null;
+  email_2: string | null;
+  notes: string | null;
+  group_id: string | null;
+};
+
+export type PropertyInput = {
+  address: string;
+  slug?: string;
+  stage: PropertyStage;
+  price: number | null;
+  beds: number | null;
+  baths: number | null;
+  square_feet: number | null;
+  notes: string | null;
+  erts_bba_expiration: string | null;
+  seller_disclosure_deadline: string | null;
+  due_diligence_deadline: string | null;
+  finance_deadline: string | null;
+  appraisal_deadline: string | null;
+  settlement_deadline: string | null;
+  earnest_money: number | null;
+  commissions: string | null;
+  public_visible: boolean;
+};
+
+export type PublicListing = {
+  property: Property;
+  photos: PropertyPhoto[];
+  agent: Pick<Profile, "name" | "phone" | "email" | "brokerage">;
+};

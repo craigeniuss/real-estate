@@ -1,1 +1,56 @@
-# real-estate
+# Northline
+
+Real estate CRM and property management: contacts, follow-ups, transaction deadlines, and public listing pages.
+
+## Stack
+
+- Next.js App Router, Tailwind CSS, shadcn-style UI
+- Supabase Auth (phone OTP), Postgres, and Storage
+
+## Run locally
+
+```bash
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+If the Supabase env vars are empty, the app still boots. Sign-in and public pages are reviewable, and **Open sample workspace** on `/login` loads in-memory sample data so the dashboard, contacts, and properties can be used without a project. Sample data resets when the server restarts.
+
+## Environment variables
+
+Set these in `.env.local` for local development, and in the host (Netlify or similar) for deploys. Do not commit real values.
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Yes, for live data | Project URL from Supabase → Project Settings → API |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes, for live data | Anon / publishable key from the same screen |
+
+The anon key is meant for the browser. Access is enforced with Row Level Security. Do not put the service role key in any `NEXT_PUBLIC_` variable.
+
+## Supabase setup
+
+1. Create a project at [https://supabase.com](https://supabase.com).
+2. Run `supabase/migrations/202612230001_init.sql` in the SQL editor.
+3. Enable phone login: **Authentication → Providers → Phone**. Configure an SMS provider (Twilio, MessageBird, Vonage, or TextLocal).
+4. Add your site URL under **Authentication → URL Configuration**.
+5. Copy the project URL and anon key into the env vars above.
+6. Restart the dev server.
+
+After the first successful OTP login, a `profiles` row is created. Fill in name, phone, email, and brokerage on **Profile** so public listing pages can show agent contact.
+
+## App routes
+
+| Route | Access |
+| --- | --- |
+| `/login` | Public |
+| `/dashboard`, `/contacts`, `/properties`, `/settings` | Signed-in agent |
+| `/p/[slug]` | Public when `public_visible` is true |
+
+## Data
+
+Tables: `profiles`, `groups`, `contacts`, `properties`, `property_photos`. Contacts, groups, and properties are scoped to the signed-in user. Public visitors can read a property, its photos, and the listing agent's public contact fields only when `public_visible` is true.
+
+Property photos upload to the `property-photos` storage bucket under `{user_id}/{property_id}/...`.
