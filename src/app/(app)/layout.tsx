@@ -11,7 +11,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const [profile, unreadCount] = await Promise.all([getProfile(), countUnreadNotifications()]);
 
   return (
-    <AppShell agentName={profile?.name || user.phone || "Agent"} unreadCount={unreadCount}>
+    <AppShell agentName={profile?.name || user.email || "Agent"} unreadCount={unreadCount}>
       {children}
     </AppShell>
   );

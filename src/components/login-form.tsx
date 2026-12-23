@@ -3,14 +3,14 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { formatPhoneInput, isValidPhone, normalizePhone } from "@/lib/phone";
+import { isValidEmail, normalizeEmail } from "@/lib/email";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/field";
 
 export function LoginForm({ configured }: { configured: boolean }) {
   const router = useRouter();
-  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -18,15 +18,15 @@ export function LoginForm({ configured }: { configured: boolean }) {
     event.preventDefault();
     setError(null);
 
-    if (!isValidPhone(phone)) {
-      setError("Enter a valid cell number. US numbers can omit +1; other countries need a country code.");
+    if (!isValidEmail(email)) {
+      setError("Enter a valid email address.");
       return;
     }
 
-    const normalized = normalizePhone(phone);
+    const normalized = normalizeEmail(email);
 
     if (!configured) {
-      router.push(`/login/verify?phone=${encodeURIComponent(normalized)}`);
+      router.push(`/login/verify?email=${encodeURIComponent(normalized)}`);
       return;
     }
 
@@ -34,10 +34,10 @@ export function LoginForm({ configured }: { configured: boolean }) {
     try {
       const supabase = createClient();
       const { error: otpError } = await supabase.auth.signInWithOtp({
-        phone: normalized,
+        email: normalized,
       });
       if (otpError) throw otpError;
-      router.push(`/login/verify?phone=${encodeURIComponent(normalized)}`);
+      router.push(`/login/verify?email=${encodeURIComponent(normalized)}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send the code.");
     } finally {
@@ -47,22 +47,19 @@ export function LoginForm({ configured }: { configured: boolean }) {
 
   return (
     <form onSubmit={sendCode} className="grid gap-4">
-      <Field label="Cell phone number" htmlFor="phone">
+      <Field label="Email" htmlFor="email">
         <Input
-          id="phone"
-          name="phone"
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel"
-          placeholder="(303) 555-0148"
-          value={phone}
-          onChange={(event) => setPhone(formatPhoneInput(event.target.value))}
+          id="email"
+          name="email"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          placeholder="you@example.com"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
           required
         />
       </Field>
-      <p className="text-sm text-muted-foreground">
-        US numbers are formatted automatically. Include a country code, such as +44, for other countries.
-      </p>
       <Button type="submit" size="lg" disabled={pending}>
         {pending ? "Sending…" : "Send code"}
       </Button>

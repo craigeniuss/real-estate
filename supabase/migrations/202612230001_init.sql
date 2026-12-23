@@ -1,7 +1,7 @@
 -- Northline CRM schema
 -- Run this in the Supabase SQL editor, or with the Supabase CLI:
 --   supabase db push
--- Enable Phone auth separately: Authentication → Providers → Phone.
+-- Enable Email auth separately: Authentication → Providers → Email.
 
 create extension if not exists "pgcrypto";
 
