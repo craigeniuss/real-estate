@@ -9,6 +9,7 @@ import type {
   Property,
   PropertyPhoto,
   PublicListing,
+  ContactNote,
 } from "@/lib/types";
 
 export async function getProfile(): Promise<Profile | null> {
@@ -40,6 +41,19 @@ export async function listContacts(): Promise<Contact[]> {
     .order("name");
   if (error) throw new Error(error.message);
   return (data ?? []) as Contact[];
+}
+
+export async function listContactNotes(contactId: string): Promise<ContactNote[]> {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("contact_notes")
+    .select("*")
+    .eq("contact_id", contactId)
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as ContactNote[];
 }
 
 export async function getContact(id: string): Promise<Contact | null> {

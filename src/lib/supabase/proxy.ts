@@ -5,6 +5,7 @@ import { getSupabaseEnv, isSupabaseConfigured } from "./env";
 const PROTECTED_PREFIXES = [
   "/dashboard",
   "/contacts",
+  "/groups",
   "/properties",
   "/settings",
 ];

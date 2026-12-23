@@ -33,7 +33,7 @@ The anon key is meant for the browser. Access is enforced with Row Level Securit
 ## Supabase setup
 
 1. Create a project at [https://supabase.com](https://supabase.com).
-2. Run `supabase/migrations/202612230001_init.sql` in the SQL editor.
+2. Run `supabase/migrations/202612230001_init.sql`, then `supabase/migrations/202612230002_contact_notes.sql`, in the SQL editor.
 3. Enable phone login: **Authentication → Providers → Phone**. Configure an SMS provider (Twilio, MessageBird, Vonage, or TextLocal).
 4. Add your site URL under **Authentication → URL Configuration**.
 5. Copy the project URL and anon key into the env vars above.
@@ -46,11 +46,11 @@ After a successful OTP login, the app creates or updates the agent's `profiles` 
 | Route | Access |
 | --- | --- |
 | `/login`, `/login/verify` | Public |
-| `/dashboard`, `/contacts`, `/properties`, `/settings` | Signed-in agent, phone OTP only |
+| `/dashboard`, `/contacts`, `/groups`, `/properties`, `/settings` | Signed-in agent, phone OTP only |
 | `/p/[slug]` | Public when `public_visible` is true |
 
 ## Data
 
-Tables: `profiles`, `groups`, `contacts`, `properties`, `property_photos`. Contacts, groups, and properties are scoped to the signed-in user. Public visitors can read a property, its photos, and the listing agent's public contact fields only when `public_visible` is true.
+Tables: `profiles`, `groups`, `contacts`, `contact_notes`, `properties`, `property_photos`. Contact notes are timestamped. Each contact has one primary group. Contacts, groups, and properties are scoped to the signed-in user. Public visitors can read a property, its photos, and the listing agent's public contact fields only when `public_visible` is true.
 
 Property photos upload to the `property-photos` storage bucket under `{user_id}/{property_id}/...`.

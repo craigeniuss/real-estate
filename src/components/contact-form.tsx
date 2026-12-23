@@ -74,11 +74,13 @@ export function ContactForm({
           defaultValue={contact?.email_2 ?? ""}
         />
       </Field>
-      <div className="md:col-span-2">
-        <Field label="Notes" htmlFor="notes">
-          <Textarea id="notes" name="notes" defaultValue={contact?.notes ?? ""} />
-        </Field>
-      </div>
+      {!contact ? (
+        <div className="md:col-span-2">
+          <Field label="First note" htmlFor="notes">
+            <Textarea id="notes" name="notes" placeholder="Optional. Saved as a timestamped note." />
+          </Field>
+        </div>
+      ) : null}
       <div className="md:col-span-2">
         <Button type="submit">{submitLabel}</Button>
       </div>

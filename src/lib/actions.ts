@@ -41,6 +41,13 @@ function readContact(formData: FormData): ContactInput {
   };
 }
 
+function revalidateCrm(contactId?: string) {
+  revalidatePath("/contacts");
+  revalidatePath("/groups");
+  revalidatePath("/dashboard");
+  if (contactId) revalidatePath(`/contacts/${contactId}`);
+}
+
 function readProperty(formData: FormData): PropertyInput {
   const stage = String(formData.get("stage") ?? "hopeful") as PropertyStage;
   if (!PROPERTY_STAGES.includes(stage)) {
@@ -97,34 +104,140 @@ export async function createGroup(formData: FormData) {
     user_id: user.id,
   });
   if (error) throw new Error(error.message);
-  revalidatePath("/contacts");
+  revalidateCrm();
+}
+
+export async function renameGroup(id: string, formData: FormData) {
+  const user = await requireUser();
+  const name = String(formData.get("name") ?? "").trim();
+  if (!name) throw new Error("Group name is required.");
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("groups")
+    .update({
+      name,
+      description: emptyToNull(formData.get("description")),
+    })
+    .eq("id", id)
+    .eq("user_id", user.id);
+  if (error) throw new Error(error.message);
+  revalidateCrm();
+}
+
+export async function deleteGroup(id: string) {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("groups")
+    .delete()
+    .eq("id", id)
+    .eq("user_id", user.id);
+  if (error) throw new Error(error.message);
+  revalidateCrm();
 }
 
 export async function createContact(formData: FormData) {
   const user = await requireUser();
+  const input = readContact(formData);
   const supabase = await createClient();
-  const { error } = await supabase.from("contacts").insert({
-    ...readContact(formData),
-    user_id: user.id,
-  });
+  const { data, error } = await supabase
+    .from("contacts")
+    .insert({
+      ...input,
+      user_id: user.id,
+    })
+    .select("id")
+    .single();
   if (error) throw new Error(error.message);
-  revalidatePath("/contacts");
-  revalidatePath("/dashboard");
+  if (input.notes) {
+    const { error: noteError } = await supabase.from("contact_notes").insert({
+      contact_id: data.id,
+      user_id: user.id,
+      body: input.notes,
+    });
+    if (noteError) throw new Error(noteError.message);
+  }
+  revalidateCrm(data.id);
+  redirect(`/contacts/${data.id}`);
 }
 
 export async function updateContact(id: string, formData: FormData) {
   const user = await requireUser();
+  const input = readContact(formData);
   const supabase = await createClient();
+  const { notes, ...fields } = input;
+  void notes;
   const { error } = await supabase
     .from("contacts")
-    .update({ ...readContact(formData), updated_at: new Date().toISOString() })
+    .update({ ...fields, updated_at: new Date().toISOString() })
     .eq("id", id)
     .eq("user_id", user.id);
   if (error) throw new Error(error.message);
-  revalidatePath("/contacts");
-  revalidatePath(`/contacts/${id}`);
-  revalidatePath("/dashboard");
+  revalidateCrm(id);
   redirect(`/contacts/${id}?saved=1`);
+}
+
+export async function updateContactStatus(id: string, formData: FormData) {
+  const user = await requireUser();
+  const status = String(formData.get("status") ?? "") as ContactStatus;
+  if (!CONTACT_STATUSES.includes(status)) throw new Error("Invalid contact status.");
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("contacts")
+    .update({ status, updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("user_id", user.id);
+  if (error) throw new Error(error.message);
+  revalidateCrm(id);
+}
+
+export async function markLastTouchToday(id: string) {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("contacts")
+    .update({
+      last_touch: new Date().toISOString().slice(0, 10),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id)
+    .eq("user_id", user.id);
+  if (error) throw new Error(error.message);
+  revalidateCrm(id);
+}
+
+export async function setFollowUpDate(id: string, formData: FormData) {
+  const user = await requireUser();
+  const followUp = emptyToNull(formData.get("follow_up_date"));
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("contacts")
+    .update({ follow_up_date: followUp, updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("user_id", user.id);
+  if (error) throw new Error(error.message);
+  revalidateCrm(id);
+}
+
+export async function addContactNote(contactId: string, formData: FormData) {
+  const user = await requireUser();
+  const body = String(formData.get("body") ?? "").trim();
+  if (!body) throw new Error("Note cannot be empty.");
+  const supabase = await createClient();
+  const { data: contact } = await supabase
+    .from("contacts")
+    .select("id")
+    .eq("id", contactId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (!contact) throw new Error("Contact not found.");
+  const { error } = await supabase.from("contact_notes").insert({
+    contact_id: contactId,
+    user_id: user.id,
+    body,
+  });
+  if (error) throw new Error(error.message);
+  revalidateCrm(contactId);
 }
 
 export async function deleteContact(id: string) {

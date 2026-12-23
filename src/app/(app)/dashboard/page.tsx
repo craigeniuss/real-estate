@@ -11,6 +11,9 @@ export default async function DashboardPage() {
   const followUps = contacts
     .filter((contact) => contact.follow_up_date && contact.follow_up_date <= addDays(today, 7))
     .sort((a, b) => (a.follow_up_date ?? "").localeCompare(b.follow_up_date ?? ""));
+  const overdueCount = followUps.filter(
+    (contact) => (contact.follow_up_date ?? "") < today,
+  ).length;
   const activeListings = properties.filter((property) =>
     ["coming soon", "active", "negotiation"].includes(property.stage),
   ).length;
@@ -55,27 +58,35 @@ export default async function DashboardPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Upcoming follow-ups</CardTitle>
+            <CardTitle>Follow-ups due</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              {overdueCount} overdue · {followUps.length - overdueCount} due in the next 7 days
+            </p>
           </CardHeader>
           <CardContent className="grid gap-3">
             {followUps.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No follow-ups in the next week.</p>
+              <p className="text-sm text-muted-foreground">No follow-ups due soon or overdue.</p>
             ) : (
-              followUps.map((contact) => (
-                <Link
-                  key={contact.id}
-                  href={`/contacts/${contact.id}`}
-                  className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2 hover:bg-muted"
-                >
-                  <div>
-                    <p className="font-semibold">{contact.name}</p>
-                    <p className="text-sm text-muted-foreground">{contact.status}</p>
-                  </div>
-                  <span className="text-sm font-semibold">
-                    {formatDate(contact.follow_up_date)}
-                  </span>
-                </Link>
-              ))
+              followUps.map((contact) => {
+                const overdue = (contact.follow_up_date ?? "") < today;
+                return (
+                  <Link
+                    key={contact.id}
+                    href={`/contacts/${contact.id}`}
+                    className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2 hover:bg-muted"
+                  >
+                    <div>
+                      <p className="font-semibold">{contact.name}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {contact.status} · {overdue ? "Overdue" : "Due soon"}
+                      </p>
+                    </div>
+                    <span className={`text-sm font-semibold ${overdue ? "text-danger" : ""}`}>
+                      {formatDate(contact.follow_up_date)}
+                    </span>
+                  </Link>
+                );
+              })
             )}
           </CardContent>
         </Card>
