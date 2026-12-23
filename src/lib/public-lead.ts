@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { getPublicListing } from "@/lib/data";
+import { emailProviderConfigured, sendLeadEmail } from "@/lib/notify-agent";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import type { PublicLeadResult } from "@/lib/types";
@@ -44,8 +46,23 @@ export async function submitPublicLead(
     return { ok: false, message: error.message };
   }
 
+  const listing = await getPublicListing(slug);
+  if (listing?.agent.email && emailProviderConfigured()) {
+    await sendLeadEmail({
+      to: listing.agent.email,
+      subject: `${intent === "showing" ? "Showing request" : "Info request"} for ${listing.property.address}`,
+      text: [
+        `Name: ${name}`,
+        `Phone: ${phone || "—"}`,
+        `Email: ${email || "—"}`,
+        message || "No message.",
+      ].join("\n"),
+    });
+  }
+
   revalidatePath("/contacts");
   revalidatePath("/dashboard");
+  revalidatePath("/notifications");
   return {
     ok: true,
     message:

@@ -8,6 +8,8 @@ const PROTECTED_PREFIXES = [
   "/groups",
   "/properties",
   "/settings",
+  "/search",
+  "/notifications",
 ];
 
 function isProtected(pathname: string) {

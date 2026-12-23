@@ -10,6 +10,8 @@ import {
   Settings,
   Users,
   FolderKanban,
+  Bell,
+  Search,
   X,
 } from "lucide-react";
 import { useState } from "react";
@@ -22,15 +24,17 @@ const NAV = [
   { href: "/contacts", label: "Contacts", icon: Users },
   { href: "/groups", label: "Groups", icon: FolderKanban },
   { href: "/properties", label: "Properties", icon: Building2 },
-  { href: "/settings", label: "Profile", icon: Settings },
+  { href: "/settings", label: "Settings", icon: Settings },
 ];
 
 export function AppShell({
   children,
   agentName,
+  unreadCount,
 }: {
   children: React.ReactNode;
   agentName: string;
+  unreadCount: number;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -42,8 +46,34 @@ export function AppShell({
           <Link href="/dashboard" className="font-serif text-xl text-primary">
             Northline
           </Link>
+          <form action="/search" className="hidden min-w-0 flex-1 md:block">
+            <input
+              name="q"
+              placeholder="Search contacts and properties"
+              className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+            />
+          </form>
           <div className="flex items-center gap-2">
-            <p className="hidden text-sm text-muted-foreground sm:block">{agentName}</p>
+            <Link
+              href="/search"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border md:hidden"
+              aria-label="Search"
+            >
+              <Search className="h-4 w-4" />
+            </Link>
+            <Link
+              href="/notifications"
+              className="relative inline-flex h-9 w-9 items-center justify-center rounded-md border border-border"
+              aria-label="Notifications"
+            >
+              <Bell className="h-4 w-4" />
+              {unreadCount > 0 ? (
+                <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-accent px-1 text-center text-[10px] font-semibold text-white">
+                  {unreadCount}
+                </span>
+              ) : null}
+            </Link>
+            <p className="hidden text-sm text-muted-foreground lg:block">{agentName}</p>
             <form action={signOut}>
               <Button type="submit" variant="outline" size="sm">
                 <LogOut className="h-4 w-4" />

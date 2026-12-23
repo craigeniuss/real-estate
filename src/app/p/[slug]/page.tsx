@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
+import { RecordPublicView } from "@/components/record-public-view";
 import { PublicGallery } from "@/components/public-gallery";
 import { PublicInquiry } from "@/components/public-inquiry";
 import { ShareProperty } from "@/components/share-property";
@@ -79,8 +80,23 @@ export default async function PublicPropertyPage({
 
   return (
     <div className="min-h-screen bg-[#f7f5f1] text-[#12202e]">
-      <header className="flex items-center justify-between px-4 py-4 md:px-8">
-        <p className="font-serif text-2xl text-[#16344a]">{agent.brokerage || "Northline"}</p>
+      <RecordPublicView slug={property.slug} />
+      <header className="flex items-center justify-between gap-3 px-4 py-4 md:px-8">
+        <div className="flex min-w-0 items-center gap-3">
+          {agent.logo_url ? (
+            <div className="relative h-10 w-24 shrink-0">
+              <Image
+                src={agent.logo_url}
+                alt={agent.brokerage || "Brokerage logo"}
+                fill
+                sizes="96px"
+                className="object-contain object-left"
+                unoptimized={agent.logo_url.startsWith("http://")}
+              />
+            </div>
+          ) : null}
+          <p className="truncate font-serif text-2xl text-[#16344a]">{agent.brokerage || "Northline"}</p>
+        </div>
         {tel ? (
           <a href={`tel:${tel}`} className="text-sm font-semibold text-[#0f6b5c]">
             {agent.phone}
@@ -198,7 +214,21 @@ export default async function PublicPropertyPage({
       <footer className="border-t border-[#e4ddd2] px-4 py-8 md:px-8">
         <div className="mx-auto flex max-w-6xl flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <p className="font-serif text-xl">{agent.brokerage || "Northline"}</p>
+            <div className="flex items-center gap-3">
+              {agent.logo_url ? (
+                <div className="relative h-8 w-20">
+                  <Image
+                    src={agent.logo_url}
+                    alt=""
+                    fill
+                    sizes="80px"
+                    className="object-contain object-left"
+                    unoptimized={agent.logo_url.startsWith("http://")}
+                  />
+                </div>
+              ) : null}
+              <p className="font-serif text-xl">{agent.brokerage || "Northline"}</p>
+            </div>
             <p className="text-sm text-[#3d4c5c]">
               {[agent.name, agent.phone, agent.email].filter(Boolean).join(" · ")}
             </p>

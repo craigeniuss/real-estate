@@ -1,12 +1,18 @@
 import Link from "next/link";
 import { PROPERTY_STAGES, STAGE_LABELS } from "@/lib/constants";
-import { listContacts, listProperties } from "@/lib/data";
+import { listContacts, listNotifications, listProperties, listRecentPageViews } from "@/lib/data";
+import { EmptyState } from "@/components/empty-state";
 import { formatCurrency, formatDate, todayIso } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default async function DashboardPage() {
-  const [contacts, properties] = await Promise.all([listContacts(), listProperties()]);
+  const [contacts, properties, notifications, views] = await Promise.all([
+    listContacts(),
+    listProperties(),
+    listNotifications(),
+    listRecentPageViews(),
+  ]);
   const today = todayIso();
   const followUps = contacts
     .filter((contact) => contact.follow_up_date && contact.follow_up_date <= addDays(today, 7))
@@ -65,7 +71,7 @@ export default async function DashboardPage() {
           </CardHeader>
           <CardContent className="grid gap-3">
             {followUps.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No follow-ups due soon or overdue.</p>
+              <EmptyState title="No upcoming follow-ups" detail="Set a follow-up date on a contact to see it here." />
             ) : (
               followUps.map((contact) => {
                 const overdue = (contact.follow_up_date ?? "") < today;
@@ -114,6 +120,9 @@ export default async function DashboardPage() {
           <CardTitle>Recent activity</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-2">
+          {activity.length === 0 ? (
+            <EmptyState title="No recent activity" detail="Contacts and properties show up here after they change." />
+          ) : null}
           {activity.map((item) => (
             <Link
               key={item.id}
@@ -137,11 +146,67 @@ export default async function DashboardPage() {
         </CardContent>
       </Card>
 
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Lead notifications</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-2">
+            {notifications.length === 0 ? (
+              <EmptyState title="No lead notifications" detail="Public inquiries appear here when a visitor submits the listing form." />
+            ) : (
+              notifications.slice(0, 5).map((item) => (
+                <Link
+                  key={item.id}
+                  href={item.href || "/notifications"}
+                  className="rounded-md border border-border px-3 py-2 hover:bg-muted"
+                >
+                  <p className="font-semibold">{item.title}</p>
+                  <p className="text-sm text-muted-foreground">{item.body}</p>
+                </Link>
+              ))
+            )}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Recent public page views</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-2">
+            {views.length === 0 ? (
+              <EmptyState title="No public views yet" detail="Opening a public listing records a view here." />
+            ) : (
+              views.map((view) => (
+                <div key={view.id} className="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2">
+                  <p className="font-semibold">{view.address}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {new Date(view.viewed_at).toLocaleString("en-US", {
+                      month: "short",
+                      day: "numeric",
+                      hour: "numeric",
+                      minute: "2-digit",
+                    })}
+                  </p>
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
       <Card>
         <CardHeader>
           <CardTitle>Transaction deadlines</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-2">
+          {properties.every((property) =>
+            !property.due_diligence_deadline &&
+            !property.finance_deadline &&
+            !property.appraisal_deadline &&
+            !property.settlement_deadline,
+          ) ? (
+            <EmptyState title="No transaction deadlines" detail="Deadlines appear here once a property has them." />
+          ) : null}
           {properties
             .flatMap((property) =>
               [

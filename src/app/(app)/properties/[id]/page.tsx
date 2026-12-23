@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { deleteProperty, updateProperty } from "@/lib/actions";
+import { archiveProperty, restoreProperty, updateProperty } from "@/lib/actions";
 import { STAGE_LABELS } from "@/lib/constants";
 import { getProperty, listPhotos } from "@/lib/data";
 import { formatDate, upcomingPropertyDeadlines } from "@/lib/utils";
@@ -30,9 +30,14 @@ export default async function PropertyDetailPage({
     await updateProperty(id, formData);
   }
 
-  async function remove() {
+  async function archive() {
     "use server";
-    await deleteProperty(id);
+    await archiveProperty(id);
+  }
+
+  async function restore() {
+    "use server";
+    await restoreProperty(id);
   }
 
   return (
@@ -101,11 +106,17 @@ export default async function PropertyDetailPage({
         </CardContent>
       </Card>
 
-      <form action={remove}>
-        <Button type="submit" variant="danger">
-          Delete property
-        </Button>
-      </form>
+      {property.archived_at ? (
+        <form action={restore}>
+          <Button type="submit">Restore property</Button>
+        </form>
+      ) : (
+        <form action={archive}>
+          <Button type="submit" variant="danger">
+            Archive property
+          </Button>
+        </form>
+      )}
     </div>
   );
 }

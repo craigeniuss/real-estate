@@ -9,6 +9,7 @@ export type Profile = {
   email: string | null;
   brokerage: string | null;
   photo_url: string | null;
+  logo_url: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -33,6 +34,7 @@ export type Contact = {
   email_2: string | null;
   notes: string | null;
   group_id: string | null;
+  archived_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -58,6 +60,7 @@ export type Property = {
   commissions: string | null;
   tour_url: string | null;
   public_visible: boolean;
+  archived_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -115,7 +118,25 @@ export type PropertyInput = {
 export type PublicListing = {
   property: Property;
   photos: PropertyPhoto[];
-  agent: Pick<Profile, "name" | "phone" | "email" | "brokerage" | "photo_url">;
+  agent: Pick<Profile, "name" | "phone" | "email" | "brokerage" | "photo_url" | "logo_url">;
+};
+
+export type Notification = {
+  id: string;
+  user_id: string;
+  kind: string;
+  title: string;
+  body: string;
+  href: string | null;
+  read_at: string | null;
+  created_at: string;
+};
+
+export type PageView = {
+  id: string;
+  property_id: string;
+  user_id: string;
+  viewed_at: string;
 };
 
 export type PublicLeadResult = {

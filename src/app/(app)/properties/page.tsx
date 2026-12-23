@@ -8,6 +8,7 @@ import {
   formatDate,
   upcomingPropertyDeadlines,
 } from "@/lib/utils";
+import { EmptyState } from "@/components/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,10 +21,11 @@ function stageIndex(stage: Property["stage"]) {
 export default async function PropertiesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ stage?: string; sort?: string }>;
+  searchParams: Promise<{ stage?: string; sort?: string; archived?: string }>;
 }) {
   const params = await searchParams;
-  const properties = await listProperties();
+  const showArchived = params.archived === "1";
+  const properties = await listProperties({ archived: showArchived });
   const stageFilter = PROPERTY_STAGES.includes(params.stage as Property["stage"])
     ? params.stage
     : "";
@@ -47,9 +49,16 @@ export default async function PropertiesPage({
           <h1 className="font-serif text-3xl text-primary">Properties</h1>
           <p className="text-muted-foreground">Stages, deadlines, photos, and public pages.</p>
         </div>
-        <Button asChild>
-          <Link href="/properties/new">Add property</Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link href={showArchived ? "/properties" : "/properties?archived=1"}>
+              {showArchived ? "Active properties" : "Archived properties"}
+            </Link>
+          </Button>
+          <Button asChild>
+            <Link href="/properties/new">Add property</Link>
+          </Button>
+        </div>
       </div>
 
       <Card>
@@ -105,6 +114,9 @@ export default async function PropertiesPage({
                   <Badge className="border-border bg-muted text-foreground">
                     {STAGE_LABELS[property.stage]}
                   </Badge>
+                  {property.archived_at ? (
+                    <Badge className="border-border bg-muted text-foreground">Archived</Badge>
+                  ) : null}
                   {property.public_visible ? (
                     <Badge className="border-emerald-300 bg-emerald-100 text-emerald-950">
                       Public
@@ -142,9 +154,10 @@ export default async function PropertiesPage({
           );
         })}
         {filtered.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            {properties.length === 0 ? "No properties yet." : "No properties match that stage."}
-          </p>
+          <EmptyState
+            title={properties.length === 0 ? (showArchived ? "No archived properties" : "No properties yet") : "No properties match"}
+            detail={properties.length === 0 ? "Add a property, or restore one from the archive." : "Try a different stage filter."}
+          />
         ) : null}
       </div>
     </div>

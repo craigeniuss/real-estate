@@ -1,5 +1,6 @@
 import { createGroup, deleteGroup, renameGroup } from "@/lib/actions";
 import { listContacts, listGroups } from "@/lib/data";
+import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -83,7 +84,7 @@ export default async function GroupsPage() {
           );
         })}
         {groups.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No groups yet.</p>
+          <EmptyState title="No groups yet" detail="Create a group to organize contacts." />
         ) : null}
       </div>
     </div>

@@ -10,6 +10,8 @@ import type {
   PropertyPhoto,
   PublicListing,
   ContactNote,
+  Notification,
+  PageView,
 } from "@/lib/types";
 
 export async function getProfile(): Promise<Profile | null> {
@@ -31,14 +33,12 @@ export async function listGroups(): Promise<Group[]> {
   return (data ?? []) as Group[];
 }
 
-export async function listContacts(): Promise<Contact[]> {
+export async function listContacts(options?: { archived?: boolean }): Promise<Contact[]> {
   const user = await requireUser();
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("contacts")
-    .select("*")
-    .eq("user_id", user.id)
-    .order("name");
+  let query = supabase.from("contacts").select("*").eq("user_id", user.id).order("name");
+  query = options?.archived ? query.not("archived_at", "is", null) : query.is("archived_at", null);
+  const { data, error } = await query;
   if (error) throw new Error(error.message);
   return (data ?? []) as Contact[];
 }
@@ -68,16 +68,94 @@ export async function getContact(id: string): Promise<Contact | null> {
   return (data as Contact | null) ?? null;
 }
 
-export async function listProperties(): Promise<Property[]> {
+export async function listProperties(options?: { archived?: boolean }): Promise<Property[]> {
   const user = await requireUser();
   const supabase = await createClient();
-  const { data, error } = await supabase
+  let query = supabase
     .from("properties")
     .select("*")
     .eq("user_id", user.id)
     .order("updated_at", { ascending: false });
+  query = options?.archived ? query.not("archived_at", "is", null) : query.is("archived_at", null);
+  const { data, error } = await query;
   if (error) throw new Error(error.message);
   return (data ?? []) as Property[];
+}
+
+export async function listNotifications(): Promise<Notification[]> {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("notifications")
+    .select("*")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(12);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as Notification[];
+}
+
+export async function countUnreadNotifications(): Promise<number> {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const { count, error } = await supabase
+    .from("notifications")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", user.id)
+    .is("read_at", null);
+  if (error) throw new Error(error.message);
+  return count ?? 0;
+}
+
+export async function listRecentPageViews(): Promise<(PageView & { address: string })[]> {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("page_views")
+    .select("id, property_id, user_id, viewed_at")
+    .eq("user_id", user.id)
+    .order("viewed_at", { ascending: false })
+    .limit(8);
+  if (error) throw new Error(error.message);
+  const views = (data ?? []) as PageView[];
+  if (views.length === 0) return [];
+  const ids = [...new Set(views.map((view) => view.property_id))];
+  const { data: properties } = await supabase.from("properties").select("id, address").in("id", ids);
+  const addresses = new Map((properties ?? []).map((property) => [property.id, property.address as string]));
+  return views.map((view) => ({
+    ...view,
+    address: addresses.get(view.property_id) ?? "Listing",
+  }));
+}
+
+export async function searchWorkspace(query: string): Promise<{
+  contacts: Contact[];
+  properties: Property[];
+}> {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return { contacts: [], properties: [] };
+  const [contacts, archivedContacts, properties, archivedProperties] = await Promise.all([
+    listContacts(),
+    listContacts({ archived: true }),
+    listProperties(),
+    listProperties({ archived: true }),
+  ]);
+  const contactHaystack = (contact: Contact) =>
+    [contact.name, contact.phone, contact.phone_2, contact.email, contact.email_2, contact.notes]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+  const propertyHaystack = (property: Property) =>
+    [property.address, property.slug, property.stage, property.notes, property.commissions]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+  return {
+    contacts: [...contacts, ...archivedContacts].filter((contact) => contactHaystack(contact).includes(needle)),
+    properties: [...properties, ...archivedProperties].filter((property) =>
+      propertyHaystack(property).includes(needle),
+    ),
+  };
 }
 
 export async function getProperty(id: string): Promise<Property | null> {
@@ -108,7 +186,7 @@ export async function getPublicListing(slug: string): Promise<PublicListing | nu
   if (!isSupabaseConfigured()) {
     const state = getDemoState();
     const property = state.properties.find(
-      (item) => item.slug === slug && item.public_visible,
+      (item) => item.slug === slug && item.public_visible && !item.archived_at,
     );
     if (!property) return null;
     return {
@@ -122,6 +200,7 @@ export async function getPublicListing(slug: string): Promise<PublicListing | nu
         email: state.profile.email,
         brokerage: state.profile.brokerage,
         photo_url: state.profile.photo_url ?? null,
+        logo_url: state.profile.logo_url ?? null,
       },
     };
   }
@@ -132,6 +211,7 @@ export async function getPublicListing(slug: string): Promise<PublicListing | nu
     .select("*")
     .eq("slug", slug)
     .eq("public_visible", true)
+    .is("archived_at", null)
     .maybeSingle();
   if (!property) return null;
 
@@ -143,7 +223,7 @@ export async function getPublicListing(slug: string): Promise<PublicListing | nu
       .order("order"),
     supabase
       .from("profiles")
-      .select("name, phone, email, brokerage, photo_url")
+      .select("name, phone, email, brokerage, photo_url, logo_url")
       .eq("id", property.user_id)
       .maybeSingle(),
   ]);
@@ -157,6 +237,7 @@ export async function getPublicListing(slug: string): Promise<PublicListing | nu
       email: agent?.email ?? null,
       brokerage: agent?.brokerage ?? null,
       photo_url: agent?.photo_url ?? null,
+      logo_url: agent?.logo_url ?? null,
     },
   };
 }

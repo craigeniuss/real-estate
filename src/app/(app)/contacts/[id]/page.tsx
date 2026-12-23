@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { addContactNote, deleteContact, updateContact } from "@/lib/actions";
+import { addContactNote, archiveContact, restoreContact, updateContact } from "@/lib/actions";
 import { getContact, listContactNotes, listGroups } from "@/lib/data";
 import { formatDate } from "@/lib/utils";
 import { ContactForm } from "@/components/contact-form";
@@ -30,9 +30,14 @@ export default async function ContactDetailPage({
     await updateContact(id, formData);
   }
 
-  async function remove() {
+  async function archive() {
     "use server";
-    await deleteContact(id);
+    await archiveContact(id);
+  }
+
+  async function restore() {
+    "use server";
+    await restoreContact(id);
   }
 
   async function addNote(formData: FormData) {
@@ -113,11 +118,17 @@ export default async function ContactDetailPage({
         </CardContent>
       </Card>
 
-      <form action={remove}>
-        <Button type="submit" variant="danger">
-          Delete contact
-        </Button>
-      </form>
+      {contact.archived_at ? (
+        <form action={restore}>
+          <Button type="submit">Restore contact</Button>
+        </form>
+      ) : (
+        <form action={archive}>
+          <Button type="submit" variant="danger">
+            Archive contact
+          </Button>
+        </form>
+      )}
     </div>
   );
 }

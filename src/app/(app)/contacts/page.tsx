@@ -10,6 +10,7 @@ import {
   LastTouchButton,
   StatusSelect,
 } from "@/components/contact-quick-actions";
+import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -18,10 +19,14 @@ import { Select } from "@/components/ui/select";
 export default async function ContactsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; group?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; group?: string; archived?: string }>;
 }) {
   const params = await searchParams;
-  const [contacts, groups] = await Promise.all([listContacts(), listGroups()]);
+  const showArchived = params.archived === "1";
+  const [contacts, groups] = await Promise.all([
+    listContacts({ archived: showArchived }),
+    listGroups(),
+  ]);
   const query = (params.q ?? "").trim().toLowerCase();
   const filtered = contacts.filter((contact) => {
     const haystack = [contact.name, contact.phone, contact.phone_2, contact.email, contact.email_2]
@@ -48,9 +53,16 @@ export default async function ContactsPage({
             Scan status, last touch, and follow-up without opening every record.
           </p>
         </div>
-        <Button asChild variant="outline">
-          <Link href="/groups">Manage groups</Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link href={showArchived ? "/contacts" : "/contacts?archived=1"}>
+              {showArchived ? "Active contacts" : "Archived contacts"}
+            </Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/groups">Manage groups</Link>
+          </Button>
+        </div>
       </div>
 
       <Card>
@@ -129,7 +141,12 @@ export default async function ContactsPage({
           </tbody>
         </table>
         {filtered.length === 0 ? (
-          <p className="px-3 py-4 text-sm text-muted-foreground">No contacts match those filters.</p>
+          <div className="p-4">
+            <EmptyState
+              title={contacts.length === 0 ? (showArchived ? "No archived contacts" : "No contacts yet") : "No contacts match"}
+              detail={contacts.length === 0 ? "Add a contact below, or restore one from the archive." : "Try a different search, status, or group."}
+            />
+          </div>
         ) : null}
       </div>
 
@@ -172,7 +189,10 @@ export default async function ContactsPage({
           );
         })}
         {filtered.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No contacts match those filters.</p>
+          <EmptyState
+            title={contacts.length === 0 ? (showArchived ? "No archived contacts" : "No contacts yet") : "No contacts match"}
+            detail={contacts.length === 0 ? "Add a contact below, or restore one from the archive." : "Try a different search, status, or group."}
+          />
         ) : null}
       </div>
 

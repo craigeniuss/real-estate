@@ -33,7 +33,7 @@ The anon key is meant for the browser. Access is enforced with Row Level Securit
 ## Supabase setup
 
 1. Create a project at [https://supabase.com](https://supabase.com).
-2. Run `supabase/migrations/202612230001_init.sql`, then `supabase/migrations/202612230002_contact_notes.sql`, then `supabase/migrations/202612230003_public_listings.sql`, in the SQL editor.
+2. Run `supabase/migrations/202612230001_init.sql`, then `supabase/migrations/202612230002_contact_notes.sql`, then `supabase/migrations/202612230003_public_listings.sql`, then `supabase/migrations/202612230004_finishing.sql`, in the SQL editor.
 3. Enable phone login: **Authentication → Providers → Phone**. Configure an SMS provider (Twilio, MessageBird, Vonage, or TextLocal).
 4. Add your site URL under **Authentication → URL Configuration**.
 5. Copy the project URL and anon key into the env vars above.
@@ -59,7 +59,14 @@ Property photos upload to the `property-photos` storage bucket under `{user_id}/
 
 A visitor can submit the lead form on `/p/[slug]` without signing in. The inquiry creates or updates a contact for the listing owner and adds a timestamped note. A showing request sets the contact to Active Clients. An information request sets Not Right Now, unless the contact already has a stronger status.
 
-The lead is saved in the CRM even when notification cannot send. Email or SMS alerts to the agent are not sent yet. They still need an email provider or SMS provider, plus the agent notification address or phone, before inquiries can be pushed outside the CRM.
+The lead is always saved in the CRM and creates an in-app notification.
+
+Email is sent only when both of these are set, and the agent profile has an email address:
+
+- `RESEND_API_KEY`
+- `LEAD_NOTIFICATION_FROM`
+
+If either value is missing, the inquiry stays in the CRM notification list. Do not commit those values. SMS notification is not configured.
 
 ## Maps
 
