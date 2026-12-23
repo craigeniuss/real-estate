@@ -1,0 +1,165 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  Building2,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Settings,
+  Users,
+  FolderKanban,
+  Bell,
+  Search,
+  X,
+} from "lucide-react";
+import { useState } from "react";
+import { signOut } from "@/lib/auth-actions";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+const NAV = [
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/contacts", label: "Contacts", icon: Users },
+  { href: "/groups", label: "Groups", icon: FolderKanban },
+  { href: "/properties", label: "Properties", icon: Building2 },
+  { href: "/settings", label: "Settings", icon: Settings },
+];
+
+export function AppShell({
+  children,
+  agentName,
+  unreadCount,
+}: {
+  children: React.ReactNode;
+  agentName: string;
+  unreadCount: number;
+}) {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 md:px-8">
+          <Link href="/dashboard" className="font-serif text-xl text-primary">
+            Northline
+          </Link>
+          <form action="/search" className="hidden min-w-0 flex-1 md:block">
+            <input
+              name="q"
+              placeholder="Search contacts and properties"
+              className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+            />
+          </form>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/search"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border md:hidden"
+              aria-label="Search"
+            >
+              <Search className="h-4 w-4" />
+            </Link>
+            <Link
+              href="/notifications"
+              className="relative inline-flex h-9 w-9 items-center justify-center rounded-md border border-border"
+              aria-label="Notifications"
+            >
+              <Bell className="h-4 w-4" />
+              {unreadCount > 0 ? (
+                <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-accent px-1 text-center text-[10px] font-semibold text-white">
+                  {unreadCount}
+                </span>
+              ) : null}
+            </Link>
+            <p className="hidden text-sm text-muted-foreground lg:block">{agentName}</p>
+            <form action={signOut}>
+              <Button type="submit" variant="outline" size="sm">
+                <LogOut className="h-4 w-4" />
+                Log out
+              </Button>
+            </form>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="md:hidden"
+              aria-label={open ? "Close menu" : "Open menu"}
+              onClick={() => setOpen((value) => !value)}
+            >
+              {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </Button>
+          </div>
+        </div>
+        {open ? (
+          <nav className="grid gap-1 border-t border-border px-3 py-3 md:hidden">
+            {NAV.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setOpen(false)}
+                className={cn(
+                  "rounded-md px-3 py-2 text-sm font-semibold",
+                  pathname.startsWith(item.href)
+                    ? "bg-primary text-primary-foreground"
+                    : "text-foreground hover:bg-muted",
+                )}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        ) : null}
+      </header>
+
+      <div className="mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-7xl">
+        <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-60 shrink-0 flex-col border-r border-border bg-card px-4 py-6 md:flex">
+          <nav className="grid gap-1">
+            {NAV.map((item) => {
+              const Icon = item.icon;
+              const active = pathname.startsWith(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(
+                    "flex items-center gap-2 rounded-md px-3 py-2 text-sm font-semibold",
+                    active
+                      ? "bg-primary text-primary-foreground"
+                      : "text-foreground hover:bg-muted",
+                  )}
+                >
+                  <Icon className="h-4 w-4" />
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+        </aside>
+
+        <main className="min-w-0 flex-1 px-4 py-6 pb-24 md:px-8 md:pb-8">{children}</main>
+      </div>
+
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-card md:hidden">
+        {NAV.map((item) => {
+          const Icon = item.icon;
+          const active = pathname.startsWith(item.href);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(
+                "flex flex-col items-center gap-1 py-2 text-xs font-semibold",
+                active ? "text-primary" : "text-muted-foreground",
+              )}
+            >
+              <Icon className="h-5 w-5" />
+              {item.label}
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}

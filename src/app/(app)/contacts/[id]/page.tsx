@@ -1,0 +1,134 @@
+import { notFound } from "next/navigation";
+import { addContactNote, archiveContact, restoreContact, updateContact } from "@/lib/actions";
+import { getContact, listContactNotes, listGroups } from "@/lib/data";
+import { formatDate } from "@/lib/utils";
+import { ContactForm } from "@/components/contact-form";
+import { ContactQuickActions } from "@/components/contact-quick-actions";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
+import { Field } from "@/components/field";
+
+export default async function ContactDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ saved?: string }>;
+}) {
+  const { id } = await params;
+  const { saved } = await searchParams;
+  const [contact, groups, notes] = await Promise.all([
+    getContact(id),
+    listGroups(),
+    listContactNotes(id),
+  ]);
+  if (!contact) notFound();
+
+  async function save(formData: FormData) {
+    "use server";
+    await updateContact(id, formData);
+  }
+
+  async function archive() {
+    "use server";
+    await archiveContact(id);
+  }
+
+  async function restore() {
+    "use server";
+    await restoreContact(id);
+  }
+
+  async function addNote(formData: FormData) {
+    "use server";
+    await addContactNote(id, formData);
+  }
+
+  return (
+    <div className="grid gap-6">
+      <div>
+        <h1 className="font-serif text-3xl text-primary">{contact.name}</h1>
+        <p className="text-muted-foreground">
+          {contact.status} · Last touch {formatDate(contact.last_touch)} · Follow-up{" "}
+          {formatDate(contact.follow_up_date)}
+        </p>
+      </div>
+      {saved ? (
+        <p className="rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-950">
+          Contact saved.
+        </p>
+      ) : null}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Quick update</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ContactQuickActions contact={contact} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Contact details</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ContactForm
+            action={save}
+            groups={groups}
+            contact={contact}
+            submitLabel="Save changes"
+          />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Notes</CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-4">
+          <form action={addNote} className="grid gap-3">
+            <Field label="Add a note" htmlFor="body">
+              <Textarea id="body" name="body" required placeholder="What happened on this touch?" />
+            </Field>
+            <div>
+              <Button type="submit">Save note</Button>
+            </div>
+          </form>
+          <div className="grid gap-3">
+            {notes.map((note) => (
+              <article key={note.id} className="rounded-md border border-border px-3 py-2">
+                <p className="text-xs font-semibold text-muted-foreground">
+                  {new Date(note.created_at).toLocaleString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })}
+                </p>
+                <p className="mt-1 whitespace-pre-wrap text-sm">{note.body}</p>
+              </article>
+            ))}
+            {notes.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No notes yet.</p>
+            ) : null}
+          </div>
+        </CardContent>
+      </Card>
+
+      {contact.archived_at ? (
+        <form action={restore}>
+          <Button type="submit">Restore contact</Button>
+        </form>
+      ) : (
+        <form action={archive}>
+          <Button type="submit" variant="danger">
+            Archive contact
+          </Button>
+        </form>
+      )}
+    </div>
+  );
+}

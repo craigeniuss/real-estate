@@ -1,0 +1,617 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { CONTACT_STATUSES, PROPERTY_STAGES } from "@/lib/constants";
+import { requireUser } from "@/lib/session";
+import { createClient } from "@/lib/supabase/server";
+import type { ContactInput, ContactStatus, PropertyInput, PropertyStage } from "@/lib/types";
+import { displayPhone, normalizePhone } from "@/lib/phone";
+import { slugify } from "@/lib/utils";
+
+function formatStoredPhone(value: FormDataEntryValue | null) {
+  const text = String(value ?? "").trim();
+  if (!text) return null;
+  const normalized = normalizePhone(text);
+  return normalized ? displayPhone(normalized) : text;
+}
+
+function emptyToNull(value: FormDataEntryValue | null) {
+  const text = String(value ?? "").trim();
+  return text ? text : null;
+}
+
+function numberOrNull(value: FormDataEntryValue | null) {
+  const text = String(value ?? "").trim();
+  if (!text) return null;
+  const parsed = Number(text);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function readContact(formData: FormData): ContactInput {
+  const status = String(formData.get("status") ?? "A") as ContactStatus;
+  if (!CONTACT_STATUSES.includes(status)) {
+    throw new Error("Invalid contact status.");
+  }
+  const name = String(formData.get("name") ?? "").trim();
+  if (!name) throw new Error("Name is required.");
+  return {
+    name,
+    status,
+    last_touch: emptyToNull(formData.get("last_touch")),
+    follow_up_date: emptyToNull(formData.get("follow_up_date")),
+    phone: emptyToNull(formData.get("phone")),
+    phone_2: emptyToNull(formData.get("phone_2")),
+    email: emptyToNull(formData.get("email")),
+    email_2: emptyToNull(formData.get("email_2")),
+    notes: emptyToNull(formData.get("notes")),
+    group_id: emptyToNull(formData.get("group_id")),
+  };
+}
+
+function revalidateCrm(contactId?: string) {
+  revalidatePath("/contacts");
+  revalidatePath("/groups");
+  revalidatePath("/dashboard");
+  if (contactId) revalidatePath(`/contacts/${contactId}`);
+}
+
+function readProperty(formData: FormData): PropertyInput {
+  const stage = String(formData.get("stage") ?? "hopeful") as PropertyStage;
+  if (!PROPERTY_STAGES.includes(stage)) {
+    throw new Error("Invalid property stage.");
+  }
+  const address = String(formData.get("address") ?? "").trim();
+  if (!address) throw new Error("Address is required.");
+  const slugInput = String(formData.get("slug") ?? "").trim();
+  return {
+    address,
+    slug: slugify(slugInput || address),
+    stage,
+    price: numberOrNull(formData.get("price")),
+    beds: numberOrNull(formData.get("beds")),
+    baths: numberOrNull(formData.get("baths")),
+    square_feet: numberOrNull(formData.get("square_feet")),
+    notes: emptyToNull(formData.get("notes")),
+    erts_bba_expiration: emptyToNull(formData.get("erts_bba_expiration")),
+    seller_disclosure_deadline: emptyToNull(formData.get("seller_disclosure_deadline")),
+    due_diligence_deadline: emptyToNull(formData.get("due_diligence_deadline")),
+    finance_deadline: emptyToNull(formData.get("finance_deadline")),
+    appraisal_deadline: emptyToNull(formData.get("appraisal_deadline")),
+    settlement_deadline: emptyToNull(formData.get("settlement_deadline")),
+    earnest_money: numberOrNull(formData.get("earnest_money")),
+    commissions: emptyToNull(formData.get("commissions")),
+    tour_url: emptyToNull(formData.get("tour_url")),
+    public_visible: formData.get("public_visible") === "on",
+  };
+}
+
+export async function saveProfile(formData: FormData) {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const { data: existing } = await supabase
+    .from("profiles")
+    .select("photo_url, logo_url")
+    .eq("id", user.id)
+    .maybeSingle();
+  const { error } = await supabase.from("profiles").upsert({
+    id: user.id,
+    name: emptyToNull(formData.get("name")),
+    phone: formatStoredPhone(formData.get("phone")),
+    email: emptyToNull(formData.get("email")),
+    brokerage: emptyToNull(formData.get("brokerage")),
+    photo_url: existing?.photo_url ?? null,
+    logo_url: existing?.logo_url ?? null,
+    updated_at: new Date().toISOString(),
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath("/settings");
+  revalidatePath("/dashboard");
+  revalidatePath("/p", "layout");
+  redirect("/settings?saved=1");
+}
+
+export async function uploadProfilePhoto(formData: FormData) {
+  const user = await requireUser();
+  const file = formData.get("photo");
+  if (!(file instanceof File) || file.size === 0) {
+    throw new Error("Choose a photo to upload.");
+  }
+  if (file.size > 8 * 1024 * 1024) {
+    throw new Error("Photos must be 8 MB or smaller.");
+  }
+  const supabase = await createClient();
+  const extension = file.name.split(".").pop()?.toLowerCase() || "jpg";
+  const path = `${user.id}/profile/${crypto.randomUUID()}.${extension}`;
+  const { error: uploadError } = await supabase.storage
+    .from("property-photos")
+    .upload(path, file, { contentType: file.type || "image/jpeg", upsert: false });
+  if (uploadError) throw new Error(uploadError.message);
+  const { data: publicUrl } = supabase.storage.from("property-photos").getPublicUrl(path);
+  const { error } = await supabase.from("profiles").upsert({
+    id: user.id,
+    photo_url: publicUrl.publicUrl,
+    updated_at: new Date().toISOString(),
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath("/settings");
+  revalidatePath("/p", "layout");
+}
+
+export async function uploadBrokerageLogo(formData: FormData) {
+  const user = await requireUser();
+  const file = formData.get("logo");
+  if (!(file instanceof File) || file.size === 0) {
+    throw new Error("Choose a logo to upload.");
+  }
+  if (file.size > 8 * 1024 * 1024) {
+    throw new Error("Logos must be 8 MB or smaller.");
+  }
+  const supabase = await createClient();
+  const extension = file.name.split(".").pop()?.toLowerCase() || "jpg";
+  const path = `${user.id}/profile/logo-${crypto.randomUUID()}.${extension}`;
+  const { error: uploadError } = await supabase.storage
+    .from("property-photos")
+    .upload(path, file, { contentType: file.type || "image/jpeg", upsert: false });
+  if (uploadError) throw new Error(uploadError.message);
+  const { data: publicUrl } = supabase.storage.from("property-photos").getPublicUrl(path);
+  const { error } = await supabase.from("profiles").upsert({
+    id: user.id,
+    logo_url: publicUrl.publicUrl,
+    updated_at: new Date().toISOString(),
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath("/settings");
+  revalidatePath("/p", "layout");
+}
+
+export async function markNotificationsRead() {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("notifications")
+    .update({ read_at: new Date().toISOString() })
+    .eq("user_id", user.id)
+    .is("read_at", null);
+  if (error) throw new Error(error.message);
+  revalidatePath("/dashboard");
+  revalidatePath("/notifications");
+}
+
+export async function createGroup(formData: FormData) {
+  const user = await requireUser();
+  const name = String(formData.get("name") ?? "").trim();
+  if (!name) throw new Error("Group name is required.");
+  const supabase = await createClient();
+  const { error } = await supabase.from("groups").insert({
+    name,
+    description: emptyToNull(formData.get("description")),
+    user_id: user.id,
+  });
+  if (error) throw new Error(error.message);
+  revalidateCrm();
+}
+
+export async function renameGroup(id: string, formData: FormData) {
+  const user = await requireUser();
+  const name = String(formData.get("name") ?? "").trim();
+  if (!name) throw new Error("Group name is required.");
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("groups")
+    .update({
+      name,
+      description: emptyToNull(formData.get("description")),
+    })
+    .eq("id", id)
+    .eq("user_id", user.id);
+  if (error) throw new Error(error.message);
+  revalidateCrm();
+}
+
+export async function deleteGroup(id: string) {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("groups")
+    .delete()
+    .eq("id", id)
+    .eq("user_id", user.id);
+  if (error) throw new Error(error.message);
+  revalidateCrm();
+}
+
+export async function createContact(formData: FormData) {
+  const user = await requireUser();
+  const input = readContact(formData);
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("contacts")
+    .insert({
+      ...input,
+      user_id: user.id,
+    })
+    .select("id")
+    .single();
+  if (error) throw new Error(error.message);
+  if (input.notes) {
+    const { error: noteError } = await supabase.from("contact_notes").insert({
+      contact_id: data.id,
+      user_id: user.id,
+      body: input.notes,
+    });
+    if (noteError) throw new Error(noteError.message);
+  }
+  revalidateCrm(data.id);
+  redirect(`/contacts/${data.id}`);
+}
+
+export async function updateContact(id: string, formData: FormData) {
+  const user = await requireUser();
+  const input = readContact(formData);
+  const supabase = await createClient();
+  const { notes, ...fields } = input;
+  void notes;
+  const { error } = await supabase
+    .from("contacts")
+    .update({ ...fields, updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("user_id", user.id);
+  if (error) throw new Error(error.message);
+  revalidateCrm(id);
+  redirect(`/contacts/${id}?saved=1`);
+}
+
+export async function updateContactStatus(id: string, formData: FormData) {
+  const user = await requireUser();
+  const status = String(formData.get("status") ?? "") as ContactStatus;
+  if (!CONTACT_STATUSES.includes(status)) throw new Error("Invalid contact status.");
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("contacts")
+    .update({ status, updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("user_id", user.id);
+  if (error) throw new Error(error.message);
+  revalidateCrm(id);
+}
+
+export async function markLastTouchToday(id: string) {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("contacts")
+    .update({
+      last_touch: new Date().toISOString().slice(0, 10),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id)
+    .eq("user_id", user.id);
+  if (error) throw new Error(error.message);
+  revalidateCrm(id);
+}
+
+export async function setFollowUpDate(id: string, formData: FormData) {
+  const user = await requireUser();
+  const followUp = emptyToNull(formData.get("follow_up_date"));
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("contacts")
+    .update({ follow_up_date: followUp, updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("user_id", user.id);
+  if (error) throw new Error(error.message);
+  revalidateCrm(id);
+}
+
+export async function addContactNote(contactId: string, formData: FormData) {
+  const user = await requireUser();
+  const body = String(formData.get("body") ?? "").trim();
+  if (!body) throw new Error("Note cannot be empty.");
+  const supabase = await createClient();
+  const { data: contact } = await supabase
+    .from("contacts")
+    .select("id")
+    .eq("id", contactId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (!contact) throw new Error("Contact not found.");
+  const { error } = await supabase.from("contact_notes").insert({
+    contact_id: contactId,
+    user_id: user.id,
+    body,
+  });
+  if (error) throw new Error(error.message);
+  revalidateCrm(contactId);
+}
+
+export async function archiveContact(id: string) {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("contacts")
+    .update({ archived_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("user_id", user.id);
+  if (error) throw new Error(error.message);
+  revalidateCrm(id);
+  redirect("/contacts");
+}
+
+export async function restoreContact(id: string) {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("contacts")
+    .update({ archived_at: null, updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("user_id", user.id);
+  if (error) throw new Error(error.message);
+  revalidateCrm(id);
+  redirect(`/contacts/${id}`);
+}
+
+async function uniquePropertySlug(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  desired: string,
+  excludeId?: string,
+) {
+  const base = slugify(desired) || "property";
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    const candidate = attempt === 0 ? base : `${base}-${attempt + 1}`;
+    let query = supabase.from("properties").select("id").eq("slug", candidate);
+    if (excludeId) query = query.neq("id", excludeId);
+    const { data } = await query.maybeSingle();
+    if (!data) return candidate;
+  }
+  return `${base}-${crypto.randomUUID().slice(0, 8)}`;
+}
+
+function revalidateProperty(propertyId: string, slug?: string | null, previousSlug?: string | null) {
+  revalidatePath("/properties");
+  revalidatePath(`/properties/${propertyId}`);
+  revalidatePath("/dashboard");
+  if (slug) revalidatePath(`/p/${slug}`);
+  if (previousSlug && previousSlug !== slug) revalidatePath(`/p/${previousSlug}`);
+}
+
+export async function createProperty(formData: FormData) {
+  const user = await requireUser();
+  const input = readProperty(formData);
+  const supabase = await createClient();
+  const slug = await uniquePropertySlug(supabase, input.slug || input.address);
+  const { data, error } = await supabase
+    .from("properties")
+    .insert({
+      ...input,
+      slug,
+      user_id: user.id,
+    })
+    .select("id")
+    .single();
+  if (error) throw new Error(error.message);
+  revalidateProperty(data.id, slug);
+  redirect(`/properties/${data.id}`);
+}
+
+export async function updateProperty(id: string, formData: FormData) {
+  const user = await requireUser();
+  const input = readProperty(formData);
+  const supabase = await createClient();
+  const { data: existing } = await supabase
+    .from("properties")
+    .select("slug")
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (!existing) throw new Error("Property not found.");
+  const slug = await uniquePropertySlug(supabase, input.slug || input.address, id);
+  const { error } = await supabase
+    .from("properties")
+    .update({ ...input, slug, updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("user_id", user.id);
+  if (error) throw new Error(error.message);
+  revalidateProperty(id, slug, existing.slug);
+  redirect(`/properties/${id}?saved=1`);
+}
+
+export async function archiveProperty(id: string) {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const { data: existing } = await supabase
+    .from("properties")
+    .select("slug")
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  const { error } = await supabase
+    .from("properties")
+    .update({ archived_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("user_id", user.id);
+  if (error) throw new Error(error.message);
+  revalidateProperty(id, existing?.slug);
+  redirect("/properties");
+}
+
+export async function restoreProperty(id: string) {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const { data: existing } = await supabase
+    .from("properties")
+    .select("slug")
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  const { error } = await supabase
+    .from("properties")
+    .update({ archived_at: null, updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("user_id", user.id);
+  if (error) throw new Error(error.message);
+  revalidateProperty(id, existing?.slug);
+  redirect(`/properties/${id}`);
+}
+
+async function ownedProperty(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  propertyId: string,
+  userId: string,
+) {
+  const { data: property } = await supabase
+    .from("properties")
+    .select("id, slug")
+    .eq("id", propertyId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (!property) throw new Error("Property not found.");
+  return property;
+}
+
+async function orderedPhotos(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  propertyId: string,
+) {
+  const { data, error } = await supabase
+    .from("property_photos")
+    .select("id, order")
+    .eq("property_id", propertyId)
+    .order("order");
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+async function writePhotoOrder(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  propertyId: string,
+  photoIds: string[],
+) {
+  for (const [index, photoId] of photoIds.entries()) {
+    const { error } = await supabase
+      .from("property_photos")
+      .update({ order: index })
+      .eq("id", photoId)
+      .eq("property_id", propertyId);
+    if (error) throw new Error(error.message);
+  }
+}
+
+export async function addPropertyPhotos(propertyId: string, formData: FormData) {
+  const user = await requireUser();
+  const files = formData
+    .getAll("photos")
+    .filter((value): value is File => value instanceof File && value.size > 0);
+  if (files.length === 0) {
+    throw new Error("Choose at least one photo to upload.");
+  }
+
+  const supabase = await createClient();
+  const property = await ownedProperty(supabase, propertyId, user.id);
+  const existing = await orderedPhotos(supabase, propertyId);
+  let nextOrder = existing.length;
+
+  for (const file of files) {
+    if (file.size > 8 * 1024 * 1024) {
+      throw new Error("Photos must be 8 MB or smaller.");
+    }
+    if (file.type && !file.type.startsWith("image/")) {
+      throw new Error("Only image files can be uploaded.");
+    }
+    const extension = file.name.split(".").pop()?.toLowerCase() || "jpg";
+    const path = `${user.id}/${propertyId}/${crypto.randomUUID()}.${extension}`;
+    const { error: uploadError } = await supabase.storage
+      .from("property-photos")
+      .upload(path, file, { contentType: file.type || "image/jpeg", upsert: false });
+    if (uploadError) throw new Error(uploadError.message);
+    const { data: publicUrl } = supabase.storage.from("property-photos").getPublicUrl(path);
+    const { error } = await supabase.from("property_photos").insert({
+      property_id: propertyId,
+      url: publicUrl.publicUrl,
+      caption: null,
+      order: nextOrder,
+    });
+    if (error) throw new Error(error.message);
+    nextOrder += 1;
+  }
+
+  revalidateProperty(propertyId, property.slug);
+}
+
+export async function updatePropertyPhotoCaption(
+  propertyId: string,
+  photoId: string,
+  formData: FormData,
+) {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const property = await ownedProperty(supabase, propertyId, user.id);
+  const { error } = await supabase
+    .from("property_photos")
+    .update({ caption: emptyToNull(formData.get("caption")) })
+    .eq("id", photoId)
+    .eq("property_id", propertyId);
+  if (error) throw new Error(error.message);
+  revalidateProperty(propertyId, property.slug);
+}
+
+export async function movePropertyPhoto(
+  propertyId: string,
+  photoId: string,
+  direction: "up" | "down",
+) {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const property = await ownedProperty(supabase, propertyId, user.id);
+  const photos = await orderedPhotos(supabase, propertyId);
+  const index = photos.findIndex((photo) => photo.id === photoId);
+  const swapWith = direction === "up" ? index - 1 : index + 1;
+  if (index < 0 || swapWith < 0 || swapWith >= photos.length) return;
+  const ids = photos.map((photo) => photo.id);
+  [ids[index], ids[swapWith]] = [ids[swapWith], ids[index]];
+  await writePhotoOrder(supabase, propertyId, ids);
+  revalidateProperty(propertyId, property.slug);
+}
+
+export async function makePropertyPhotoHero(propertyId: string, photoId: string) {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const property = await ownedProperty(supabase, propertyId, user.id);
+  const photos = await orderedPhotos(supabase, propertyId);
+  const ids = photos.map((photo) => photo.id);
+  if (!ids.includes(photoId)) throw new Error("Photo not found.");
+  await writePhotoOrder(
+    supabase,
+    propertyId,
+    [photoId, ...ids.filter((id) => id !== photoId)],
+  );
+  revalidateProperty(propertyId, property.slug);
+}
+
+export async function deletePropertyPhoto(propertyId: string, photoId: string) {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const property = await ownedProperty(supabase, propertyId, user.id);
+  const { data: photo } = await supabase
+    .from("property_photos")
+    .select("id, url, property_id")
+    .eq("id", photoId)
+    .eq("property_id", propertyId)
+    .maybeSingle();
+  if (!photo) throw new Error("Photo not found.");
+  const marker = "/property-photos/";
+  const index = photo.url.indexOf(marker);
+  if (index >= 0) {
+    const path = decodeURIComponent(photo.url.slice(index + marker.length));
+    await supabase.storage.from("property-photos").remove([path]);
+  }
+  const { error } = await supabase.from("property_photos").delete().eq("id", photoId);
+  if (error) throw new Error(error.message);
+  const remaining = await orderedPhotos(supabase, propertyId);
+  await writePhotoOrder(
+    supabase,
+    propertyId,
+    remaining.map((item) => item.id),
+  );
+  revalidateProperty(propertyId, property.slug);
+}
