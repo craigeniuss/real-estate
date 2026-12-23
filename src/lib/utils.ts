@@ -35,6 +35,35 @@ export function addDaysIso(days: number) {
   return date.toISOString().slice(0, 10);
 }
 
+export const PROPERTY_DEADLINE_FIELDS = [
+  ["erts_bba_expiration", "ERTS / BBA"],
+  ["seller_disclosure_deadline", "Seller disclosure"],
+  ["due_diligence_deadline", "Due diligence"],
+  ["finance_deadline", "Finance"],
+  ["appraisal_deadline", "Appraisal"],
+  ["settlement_deadline", "Settlement"],
+] as const;
+
+export type PropertyDeadline = {
+  key: (typeof PROPERTY_DEADLINE_FIELDS)[number][0];
+  label: string;
+  date: string;
+  overdue: boolean;
+};
+
+export function upcomingPropertyDeadlines(
+  property: Partial<Record<(typeof PROPERTY_DEADLINE_FIELDS)[number][0], string | null>>,
+  today = todayIso(),
+  withinDays = 7,
+) {
+  const horizon = addDaysIso(withinDays);
+  return PROPERTY_DEADLINE_FIELDS.flatMap(([key, label]) => {
+    const date = property[key];
+    if (!date || date > horizon) return [];
+    return [{ key, label, date, overdue: date < today } satisfies PropertyDeadline];
+  }).sort((a, b) => a.date.localeCompare(b.date));
+}
+
 export function slugify(input: string) {
   return input
     .toLowerCase()

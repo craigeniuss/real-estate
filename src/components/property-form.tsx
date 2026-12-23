@@ -1,5 +1,9 @@
+"use client";
+
+import { useState } from "react";
 import { PROPERTY_STAGES, STAGE_LABELS } from "@/lib/constants";
 import type { Property } from "@/lib/types";
+import { slugify } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -15,11 +19,25 @@ export function PropertyForm({
   property?: Property;
   submitLabel: string;
 }) {
+  const [address, setAddress] = useState(property?.address ?? "");
+  const [slug, setSlug] = useState(property?.slug ?? "");
+  const [slugEdited, setSlugEdited] = useState(Boolean(property?.slug));
+
   return (
     <form action={action} className="grid gap-4 md:grid-cols-2">
       <div className="md:col-span-2">
         <Field label="Address" htmlFor="address">
-          <Input id="address" name="address" required defaultValue={property?.address ?? ""} />
+          <Input
+            id="address"
+            name="address"
+            required
+            value={address}
+            onChange={(event) => {
+              const next = event.target.value;
+              setAddress(next);
+              if (!slugEdited) setSlug(slugify(next));
+            }}
+          />
         </Field>
       </div>
       <Field label="Public slug" htmlFor="slug">
@@ -27,7 +45,11 @@ export function PropertyForm({
           id="slug"
           name="slug"
           placeholder="auto from address"
-          defaultValue={property?.slug ?? ""}
+          value={slug}
+          onChange={(event) => {
+            setSlugEdited(true);
+            setSlug(event.target.value);
+          }}
         />
       </Field>
       <Field label="Stage" htmlFor="stage">
@@ -131,7 +153,7 @@ export function PropertyForm({
           defaultChecked={property?.public_visible ?? false}
           className="h-4 w-4"
         />
-        Public page visible to anyone with the link
+        Public visible — anyone with the link can open the public page
       </label>
       <div className="md:col-span-2">
         <Button type="submit">{submitLabel}</Button>

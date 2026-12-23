@@ -1,22 +1,44 @@
 import Link from "next/link";
 import { PROPERTY_STAGES, STAGE_LABELS } from "@/lib/constants";
 import { listProperties } from "@/lib/data";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import type { Property } from "@/lib/types";
+import {
+  cn,
+  formatCurrency,
+  formatDate,
+  upcomingPropertyDeadlines,
+} from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
 
+function stageIndex(stage: Property["stage"]) {
+  return PROPERTY_STAGES.indexOf(stage);
+}
+
 export default async function PropertiesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ stage?: string }>;
+  searchParams: Promise<{ stage?: string; sort?: string }>;
 }) {
   const params = await searchParams;
   const properties = await listProperties();
-  const filtered = params.stage
-    ? properties.filter((property) => property.stage === params.stage)
-    : properties;
+  const stageFilter = PROPERTY_STAGES.includes(params.stage as Property["stage"])
+    ? params.stage
+    : "";
+  const sort = params.sort === "stage-desc" ? "stage-desc" : params.sort === "stage" ? "stage" : "updated";
+
+  const filtered = properties
+    .filter((property) => !stageFilter || property.stage === stageFilter)
+    .slice()
+    .sort((a, b) => {
+      if (sort === "stage" || sort === "stage-desc") {
+        const delta = stageIndex(a.stage) - stageIndex(b.stage);
+        if (delta !== 0) return sort === "stage" ? delta : -delta;
+      }
+      return b.updated_at.localeCompare(a.updated_at);
+    });
 
   return (
     <div className="grid gap-6">
@@ -32,17 +54,22 @@ export default async function PropertiesPage({
 
       <Card>
         <CardHeader>
-          <CardTitle>Filter by stage</CardTitle>
+          <CardTitle>Filter and sort</CardTitle>
         </CardHeader>
         <CardContent>
-          <form className="flex flex-col gap-3 sm:flex-row">
-            <Select name="stage" defaultValue={params.stage ?? ""}>
+          <form className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
+            <Select name="stage" defaultValue={stageFilter} aria-label="Filter by stage">
               <option value="">All stages</option>
               {PROPERTY_STAGES.map((stage) => (
                 <option key={stage} value={stage}>
                   {STAGE_LABELS[stage]}
                 </option>
               ))}
+            </Select>
+            <Select name="sort" defaultValue={sort} aria-label="Sort properties">
+              <option value="updated">Recently updated</option>
+              <option value="stage">Stage, pipeline order</option>
+              <option value="stage-desc">Stage, reverse order</option>
             </Select>
             <Button type="submit" variant="outline">
               Apply
@@ -52,37 +79,73 @@ export default async function PropertiesPage({
       </Card>
 
       <div className="grid gap-3">
-        {filtered.map((property) => (
-          <Link
-            key={property.id}
-            href={`/properties/${property.id}`}
-            className="rounded-xl border border-border bg-card p-4 hover:bg-muted"
-          >
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-              <div>
-                <p className="text-lg font-semibold">{property.address}</p>
-                <p className="text-sm text-muted-foreground">
-                  {formatCurrency(property.price)} · {property.beds ?? "—"} bd ·{" "}
-                  {property.baths ?? "—"} ba · {property.square_feet ?? "—"} sq ft
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Badge className="border-border bg-muted text-foreground">
-                  {STAGE_LABELS[property.stage]}
-                </Badge>
-                {property.public_visible ? (
-                  <Badge className="border-emerald-300 bg-emerald-100 text-emerald-950">
-                    Public
+        {filtered.map((property) => {
+          const deadlines = upcomingPropertyDeadlines(property);
+          const overdue = deadlines.some((deadline) => deadline.overdue);
+          return (
+            <Link
+              key={property.id}
+              href={`/properties/${property.id}`}
+              className={cn(
+                "rounded-xl border p-4 hover:bg-muted",
+                deadlines.length === 0 && "border-border bg-card",
+                deadlines.length > 0 && !overdue && "border-amber-400 bg-amber-50",
+                overdue && "border-red-400 bg-red-50",
+              )}
+            >
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <p className="text-lg font-semibold">{property.address}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {formatCurrency(property.price)} · {property.beds ?? "—"} bd ·{" "}
+                    {property.baths ?? "—"} ba · {property.square_feet ?? "—"} sq ft
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Badge className="border-border bg-muted text-foreground">
+                    {STAGE_LABELS[property.stage]}
                   </Badge>
-                ) : null}
+                  {property.public_visible ? (
+                    <Badge className="border-emerald-300 bg-emerald-100 text-emerald-950">
+                      Public
+                    </Badge>
+                  ) : null}
+                  {deadlines.length > 0 ? (
+                    <Badge
+                      className={
+                        overdue
+                          ? "border-red-300 bg-red-100 text-red-950"
+                          : "border-amber-300 bg-amber-100 text-amber-950"
+                      }
+                    >
+                      {overdue ? "Deadline overdue" : "Deadline soon"}
+                    </Badge>
+                  ) : null}
+                </div>
               </div>
-            </div>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Settlement {formatDate(property.settlement_deadline)} · Due diligence{" "}
-              {formatDate(property.due_diligence_deadline)}
-            </p>
-          </Link>
-        ))}
+              {deadlines.length > 0 ? (
+                <p className={`mt-2 text-sm font-semibold ${overdue ? "text-red-950" : "text-amber-950"}`}>
+                  {deadlines
+                    .map(
+                      (deadline) =>
+                        `${deadline.label} ${formatDate(deadline.date)}${deadline.overdue ? " · overdue" : ""}`,
+                    )
+                    .join(" · ")}
+                </p>
+              ) : (
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Settlement {formatDate(property.settlement_deadline)} · Due diligence{" "}
+                  {formatDate(property.due_diligence_deadline)}
+                </p>
+              )}
+            </Link>
+          );
+        })}
+        {filtered.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            {properties.length === 0 ? "No properties yet." : "No properties match that stage."}
+          </p>
+        ) : null}
       </div>
     </div>
   );

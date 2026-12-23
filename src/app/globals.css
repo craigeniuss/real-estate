@@ -38,8 +38,10 @@
   --font-serif: var(--font-serif);
 }
 
-* {
-  border-color: var(--border);
+@layer base {
+  * {
+    border-color: var(--border);
+  }
 }
 
 html {

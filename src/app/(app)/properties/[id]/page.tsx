@@ -1,28 +1,29 @@
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  addPropertyPhoto,
-  deleteProperty,
-  deletePropertyPhoto,
-  updateProperty,
-} from "@/lib/actions";
+import { deleteProperty, updateProperty } from "@/lib/actions";
+import { STAGE_LABELS } from "@/lib/constants";
 import { getProperty, listPhotos } from "@/lib/data";
+import { formatDate, upcomingPropertyDeadlines } from "@/lib/utils";
+import { CopyPublicLink } from "@/components/copy-public-link";
 import { PropertyForm } from "@/components/property-form";
+import { PropertyPhotos } from "@/components/property-photos";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Field } from "@/components/field";
 
 export default async function PropertyDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ saved?: string }>;
 }) {
   const { id } = await params;
+  const { saved } = await searchParams;
   const property = await getProperty(id);
   if (!property) notFound();
   const photos = await listPhotos(id);
+  const deadlines = upcomingPropertyDeadlines(property);
 
   async function save(formData: FormData) {
     "use server";
@@ -34,72 +35,60 @@ export default async function PropertyDetailPage({
     await deleteProperty(id);
   }
 
-  async function upload(formData: FormData) {
-    "use server";
-    await addPropertyPhoto(id, formData);
-  }
-
   return (
     <div className="grid gap-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-serif text-3xl text-primary">{property.address}</h1>
-          <p className="text-muted-foreground">Edit the file, deadlines, and photos.</p>
+          <p className="text-muted-foreground">
+            {STAGE_LABELS[property.stage]} · /p/{property.slug}
+          </p>
         </div>
-        {property.public_visible ? (
-          <Button asChild variant="outline">
-            <Link href={`/p/${property.slug}`} target="_blank">
-              Open public page
-            </Link>
-          </Button>
-        ) : null}
+        <div className="flex flex-wrap gap-2">
+          <CopyPublicLink slug={property.slug} />
+          {property.public_visible ? (
+            <Button asChild variant="outline">
+              <Link href={`/p/${property.slug}`} target="_blank">
+                Open public page
+              </Link>
+            </Button>
+          ) : null}
+        </div>
       </div>
+
+      {saved ? (
+        <p className="rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-950">
+          Property saved.
+        </p>
+      ) : null}
+
+      {deadlines.length > 0 ? (
+        <div className="flex flex-wrap gap-2">
+          {deadlines.map((deadline) => (
+            <Badge
+              key={deadline.key}
+              className={
+                deadline.overdue
+                  ? "border-red-300 bg-red-100 text-red-950"
+                  : "border-amber-300 bg-amber-100 text-amber-950"
+              }
+            >
+              {deadline.label} {formatDate(deadline.date)}
+              {deadline.overdue ? " · overdue" : " · soon"}
+            </Badge>
+          ))}
+        </div>
+      ) : null}
 
       <Card>
         <CardHeader>
           <CardTitle>Photos</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Upload several photos, set captions, and reorder them. The first photo is the hero.
+          </p>
         </CardHeader>
-        <CardContent className="grid gap-4">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {photos.map((photo) => (
-              <figure key={photo.id} className="overflow-hidden rounded-lg border border-border">
-                <div className="relative aspect-[4/3] bg-muted">
-                  <Image
-                    src={photo.url}
-                    alt={photo.caption || property.address}
-                    fill
-                    sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-                    className="object-cover"
-                    unoptimized={photo.url.startsWith("data:")}
-                  />
-                </div>
-                <figcaption className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
-                  <span>{photo.caption || "Photo"}</span>
-                  <form
-                    action={async () => {
-                      "use server";
-                      await deletePropertyPhoto(id, photo.id);
-                    }}
-                  >
-                    <Button type="submit" variant="ghost" size="sm">
-                      Remove
-                    </Button>
-                  </form>
-                </figcaption>
-              </figure>
-            ))}
-          </div>
-          <form action={upload} className="grid gap-3 md:grid-cols-[1fr_1fr_auto]">
-            <Field label="Photo" htmlFor="photo">
-              <Input id="photo" name="photo" type="file" accept="image/*" required />
-            </Field>
-            <Field label="Caption" htmlFor="caption">
-              <Input id="caption" name="caption" />
-            </Field>
-            <div className="flex items-end">
-              <Button type="submit">Upload photo</Button>
-            </div>
-          </form>
+        <CardContent>
+          <PropertyPhotos propertyId={id} address={property.address} photos={photos} />
         </CardContent>
       </Card>
 

@@ -254,21 +254,46 @@ export async function deleteContact(id: string) {
   redirect("/contacts");
 }
 
+async function uniquePropertySlug(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  desired: string,
+  excludeId?: string,
+) {
+  const base = slugify(desired) || "property";
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    const candidate = attempt === 0 ? base : `${base}-${attempt + 1}`;
+    let query = supabase.from("properties").select("id").eq("slug", candidate);
+    if (excludeId) query = query.neq("id", excludeId);
+    const { data } = await query.maybeSingle();
+    if (!data) return candidate;
+  }
+  return `${base}-${crypto.randomUUID().slice(0, 8)}`;
+}
+
+function revalidateProperty(propertyId: string, slug?: string | null, previousSlug?: string | null) {
+  revalidatePath("/properties");
+  revalidatePath(`/properties/${propertyId}`);
+  revalidatePath("/dashboard");
+  if (slug) revalidatePath(`/p/${slug}`);
+  if (previousSlug && previousSlug !== slug) revalidatePath(`/p/${previousSlug}`);
+}
+
 export async function createProperty(formData: FormData) {
   const user = await requireUser();
   const input = readProperty(formData);
   const supabase = await createClient();
+  const slug = await uniquePropertySlug(supabase, input.slug || input.address);
   const { data, error } = await supabase
     .from("properties")
     .insert({
       ...input,
+      slug,
       user_id: user.id,
     })
     .select("id")
     .single();
   if (error) throw new Error(error.message);
-  revalidatePath("/properties");
-  revalidatePath("/dashboard");
+  revalidateProperty(data.id, slug);
   redirect(`/properties/${data.id}`);
 }
 
@@ -276,16 +301,22 @@ export async function updateProperty(id: string, formData: FormData) {
   const user = await requireUser();
   const input = readProperty(formData);
   const supabase = await createClient();
+  const { data: existing } = await supabase
+    .from("properties")
+    .select("slug")
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (!existing) throw new Error("Property not found.");
+  const slug = await uniquePropertySlug(supabase, input.slug || input.address, id);
   const { error } = await supabase
     .from("properties")
-    .update({ ...input, updated_at: new Date().toISOString() })
+    .update({ ...input, slug, updated_at: new Date().toISOString() })
     .eq("id", id)
     .eq("user_id", user.id);
   if (error) throw new Error(error.message);
-  revalidatePath("/properties");
-  revalidatePath(`/properties/${id}`);
-  revalidatePath(`/p/${input.slug}`);
-  revalidatePath("/dashboard");
+  revalidateProperty(id, slug, existing.slug);
+  redirect(`/properties/${id}?saved=1`);
 }
 
 export async function deleteProperty(id: string) {
@@ -302,53 +333,149 @@ export async function deleteProperty(id: string) {
   redirect("/properties");
 }
 
-export async function addPropertyPhoto(propertyId: string, formData: FormData) {
-  const user = await requireUser();
-  const caption = emptyToNull(formData.get("caption"));
-  const file = formData.get("photo");
-  if (!(file instanceof File) || file.size === 0) {
-    throw new Error("Choose a photo to upload.");
+async function ownedProperty(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  propertyId: string,
+  userId: string,
+) {
+  const { data: property } = await supabase
+    .from("properties")
+    .select("id, slug")
+    .eq("id", propertyId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (!property) throw new Error("Property not found.");
+  return property;
+}
+
+async function orderedPhotos(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  propertyId: string,
+) {
+  const { data, error } = await supabase
+    .from("property_photos")
+    .select("id, order")
+    .eq("property_id", propertyId)
+    .order("order");
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+async function writePhotoOrder(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  propertyId: string,
+  photoIds: string[],
+) {
+  for (const [index, photoId] of photoIds.entries()) {
+    const { error } = await supabase
+      .from("property_photos")
+      .update({ order: index })
+      .eq("id", photoId)
+      .eq("property_id", propertyId);
+    if (error) throw new Error(error.message);
   }
-  if (file.size > 8 * 1024 * 1024) {
-    throw new Error("Photos must be 8 MB or smaller.");
+}
+
+export async function addPropertyPhotos(propertyId: string, formData: FormData) {
+  const user = await requireUser();
+  const files = formData
+    .getAll("photos")
+    .filter((value): value is File => value instanceof File && value.size > 0);
+  if (files.length === 0) {
+    throw new Error("Choose at least one photo to upload.");
   }
 
   const supabase = await createClient();
-  const { data: property } = await supabase
-    .from("properties")
-    .select("id")
-    .eq("id", propertyId)
-    .eq("user_id", user.id)
-    .maybeSingle();
-  if (!property) throw new Error("Property not found.");
-  const extension = file.name.split(".").pop()?.toLowerCase() || "jpg";
-  const path = `${user.id}/${propertyId}/${crypto.randomUUID()}.${extension}`;
-  const { error: uploadError } = await supabase.storage
-    .from("property-photos")
-    .upload(path, file, { contentType: file.type, upsert: false });
-  if (uploadError) throw new Error(uploadError.message);
-  const { data: publicUrl } = supabase.storage.from("property-photos").getPublicUrl(path);
-  const { count } = await supabase
+  const property = await ownedProperty(supabase, propertyId, user.id);
+  const existing = await orderedPhotos(supabase, propertyId);
+  let nextOrder = existing.length;
+
+  for (const file of files) {
+    if (file.size > 8 * 1024 * 1024) {
+      throw new Error("Photos must be 8 MB or smaller.");
+    }
+    if (file.type && !file.type.startsWith("image/")) {
+      throw new Error("Only image files can be uploaded.");
+    }
+    const extension = file.name.split(".").pop()?.toLowerCase() || "jpg";
+    const path = `${user.id}/${propertyId}/${crypto.randomUUID()}.${extension}`;
+    const { error: uploadError } = await supabase.storage
+      .from("property-photos")
+      .upload(path, file, { contentType: file.type || "image/jpeg", upsert: false });
+    if (uploadError) throw new Error(uploadError.message);
+    const { data: publicUrl } = supabase.storage.from("property-photos").getPublicUrl(path);
+    const { error } = await supabase.from("property_photos").insert({
+      property_id: propertyId,
+      url: publicUrl.publicUrl,
+      caption: null,
+      order: nextOrder,
+    });
+    if (error) throw new Error(error.message);
+    nextOrder += 1;
+  }
+
+  revalidateProperty(propertyId, property.slug);
+}
+
+export async function updatePropertyPhotoCaption(
+  propertyId: string,
+  photoId: string,
+  formData: FormData,
+) {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const property = await ownedProperty(supabase, propertyId, user.id);
+  const { error } = await supabase
     .from("property_photos")
-    .select("id", { count: "exact", head: true })
+    .update({ caption: emptyToNull(formData.get("caption")) })
+    .eq("id", photoId)
     .eq("property_id", propertyId);
-  const { error } = await supabase.from("property_photos").insert({
-    property_id: propertyId,
-    url: publicUrl.publicUrl,
-    caption,
-    order: count ?? 0,
-  });
   if (error) throw new Error(error.message);
-  revalidatePath(`/properties/${propertyId}`);
+  revalidateProperty(propertyId, property.slug);
+}
+
+export async function movePropertyPhoto(
+  propertyId: string,
+  photoId: string,
+  direction: "up" | "down",
+) {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const property = await ownedProperty(supabase, propertyId, user.id);
+  const photos = await orderedPhotos(supabase, propertyId);
+  const index = photos.findIndex((photo) => photo.id === photoId);
+  const swapWith = direction === "up" ? index - 1 : index + 1;
+  if (index < 0 || swapWith < 0 || swapWith >= photos.length) return;
+  const ids = photos.map((photo) => photo.id);
+  [ids[index], ids[swapWith]] = [ids[swapWith], ids[index]];
+  await writePhotoOrder(supabase, propertyId, ids);
+  revalidateProperty(propertyId, property.slug);
+}
+
+export async function makePropertyPhotoHero(propertyId: string, photoId: string) {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const property = await ownedProperty(supabase, propertyId, user.id);
+  const photos = await orderedPhotos(supabase, propertyId);
+  const ids = photos.map((photo) => photo.id);
+  if (!ids.includes(photoId)) throw new Error("Photo not found.");
+  await writePhotoOrder(
+    supabase,
+    propertyId,
+    [photoId, ...ids.filter((id) => id !== photoId)],
+  );
+  revalidateProperty(propertyId, property.slug);
 }
 
 export async function deletePropertyPhoto(propertyId: string, photoId: string) {
-  await requireUser();
+  const user = await requireUser();
   const supabase = await createClient();
+  const property = await ownedProperty(supabase, propertyId, user.id);
   const { data: photo } = await supabase
     .from("property_photos")
     .select("id, url, property_id")
     .eq("id", photoId)
+    .eq("property_id", propertyId)
     .maybeSingle();
   if (!photo) throw new Error("Photo not found.");
   const marker = "/property-photos/";
@@ -359,5 +486,11 @@ export async function deletePropertyPhoto(propertyId: string, photoId: string) {
   }
   const { error } = await supabase.from("property_photos").delete().eq("id", photoId);
   if (error) throw new Error(error.message);
-  revalidatePath(`/properties/${propertyId}`);
+  const remaining = await orderedPhotos(supabase, propertyId);
+  await writePhotoOrder(
+    supabase,
+    propertyId,
+    remaining.map((item) => item.id),
+  );
+  revalidateProperty(propertyId, property.slug);
 }
