@@ -1,6 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { DEMO_COOKIE } from "@/lib/constants";
 import { getSupabaseEnv, isSupabaseConfigured } from "./env";
 
 const PROTECTED_PREFIXES = [
@@ -16,19 +15,19 @@ function isProtected(pathname: string) {
   );
 }
 
+function isLoginRoute(pathname: string) {
+  return pathname === "/login" || pathname.startsWith("/login/");
+}
+
 export async function updateSession(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
-  const demo = request.cookies.get(DEMO_COOKIE)?.value === "1";
 
   if (!isSupabaseConfigured()) {
-    if (isProtected(pathname) && !demo) {
+    if (isProtected(pathname)) {
       const url = request.nextUrl.clone();
       url.pathname = "/login";
       url.searchParams.set("next", pathname);
       return NextResponse.redirect(url);
-    }
-    if (pathname === "/login" && demo) {
-      return NextResponse.redirect(new URL("/dashboard", request.url));
     }
     return NextResponse.next({ request });
   }
@@ -64,7 +63,7 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(redirectUrl);
   }
 
-  if (pathname === "/login" && user) {
+  if (isLoginRoute(pathname) && user) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 

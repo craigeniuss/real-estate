@@ -1,5 +1,5 @@
 import { getDemoState } from "@/lib/demo-store";
-import { isDemoSession, requireUser } from "@/lib/session";
+import { requireUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import type {
@@ -11,13 +11,7 @@ import type {
   PublicListing,
 } from "@/lib/types";
 
-async function usingDemo() {
-  return !isSupabaseConfigured() && (await isDemoSession());
-}
-
 export async function getProfile(): Promise<Profile | null> {
-  if (await usingDemo()) return getDemoState().profile;
-  if (!isSupabaseConfigured()) return null;
   const user = await requireUser();
   const supabase = await createClient();
   const { data } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
@@ -25,7 +19,6 @@ export async function getProfile(): Promise<Profile | null> {
 }
 
 export async function listGroups(): Promise<Group[]> {
-  if (await usingDemo()) return getDemoState().groups;
   const user = await requireUser();
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -38,9 +31,6 @@ export async function listGroups(): Promise<Group[]> {
 }
 
 export async function listContacts(): Promise<Contact[]> {
-  if (await usingDemo()) {
-    return [...getDemoState().contacts].sort((a, b) => a.name.localeCompare(b.name));
-  }
   const user = await requireUser();
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -53,9 +43,6 @@ export async function listContacts(): Promise<Contact[]> {
 }
 
 export async function getContact(id: string): Promise<Contact | null> {
-  if (await usingDemo()) {
-    return getDemoState().contacts.find((contact) => contact.id === id) ?? null;
-  }
   const user = await requireUser();
   const supabase = await createClient();
   const { data } = await supabase
@@ -68,11 +55,6 @@ export async function getContact(id: string): Promise<Contact | null> {
 }
 
 export async function listProperties(): Promise<Property[]> {
-  if (await usingDemo()) {
-    return [...getDemoState().properties].sort((a, b) =>
-      b.updated_at.localeCompare(a.updated_at),
-    );
-  }
   const user = await requireUser();
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -85,9 +67,6 @@ export async function listProperties(): Promise<Property[]> {
 }
 
 export async function getProperty(id: string): Promise<Property | null> {
-  if (await usingDemo()) {
-    return getDemoState().properties.find((property) => property.id === id) ?? null;
-  }
   const user = await requireUser();
   const supabase = await createClient();
   const { data } = await supabase
@@ -100,11 +79,6 @@ export async function getProperty(id: string): Promise<Property | null> {
 }
 
 export async function listPhotos(propertyId: string): Promise<PropertyPhoto[]> {
-  if (await usingDemo()) {
-    return getDemoState()
-      .photos.filter((photo) => photo.property_id === propertyId)
-      .sort((a, b) => a.order - b.order);
-  }
   await requireUser();
   const supabase = await createClient();
   const { data, error } = await supabase

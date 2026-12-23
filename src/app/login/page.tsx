@@ -1,7 +1,5 @@
-import { startDemoSession } from "@/lib/actions";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { LoginForm } from "@/components/login-form";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function LoginPage() {
@@ -12,27 +10,21 @@ export default function LoginPage() {
       <p className="font-serif text-3xl text-primary">Northline</p>
       <h1 className="mt-2 text-2xl font-semibold">Sign in</h1>
       <p className="mt-2 text-muted-foreground">
-        Use your mobile number. We will text a one-time code.
+        Phone number is the only way into the CRM. We will text a one-time code.
       </p>
       <Card className="mt-6">
         <CardHeader>
           <CardTitle>Phone login</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4">
-          <LoginForm configured={configured} />
           {!configured ? (
-            <div className="grid gap-3 rounded-md border border-border bg-muted p-3">
-              <p className="text-sm text-foreground">
-                Supabase credentials are not set, so live OTP is unavailable. You can
-                still review the app with sample data.
-              </p>
-              <form action={startDemoSession}>
-                <Button type="submit" variant="accent" className="w-full">
-                  Open sample workspace
-                </Button>
-              </form>
-            </div>
+            <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+              Supabase credentials are not set. The login and verify screens still work
+              for review, but a code cannot be sent until NEXT_PUBLIC_SUPABASE_URL and
+              NEXT_PUBLIC_SUPABASE_ANON_KEY are added and Phone auth is enabled.
+            </p>
           ) : null}
+          <LoginForm configured={configured} />
         </CardContent>
       </Card>
     </main>

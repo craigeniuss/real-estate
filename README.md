@@ -17,7 +17,7 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-If the Supabase env vars are empty, the app still boots. Sign-in and public pages are reviewable, and **Open sample workspace** on `/login` loads in-memory sample data so the dashboard, contacts, and properties can be used without a project. Sample data resets when the server restarts.
+If the Supabase env vars are empty, the app still boots. `/login` and `/login/verify` stay reviewable and show a setup message. Phone OTP is the only way into the CRM; there is no sample-workspace bypass. Public pages at `/p/[slug]` stay open without login.
 
 ## Environment variables
 
@@ -39,14 +39,14 @@ The anon key is meant for the browser. Access is enforced with Row Level Securit
 5. Copy the project URL and anon key into the env vars above.
 6. Restart the dev server.
 
-After the first successful OTP login, a `profiles` row is created. Fill in name, phone, email, and brokerage on **Profile** so public listing pages can show agent contact.
+After a successful OTP login, the app creates or updates the agent's `profiles` row and opens the dashboard. Fill in name, phone, email, and brokerage on **Profile** so public listing pages can show agent contact.
 
 ## App routes
 
 | Route | Access |
 | --- | --- |
-| `/login` | Public |
-| `/dashboard`, `/contacts`, `/properties`, `/settings` | Signed-in agent |
+| `/login`, `/login/verify` | Public |
+| `/dashboard`, `/contacts`, `/properties`, `/settings` | Signed-in agent, phone OTP only |
 | `/p/[slug]` | Public when `public_visible` is true |
 
 ## Data

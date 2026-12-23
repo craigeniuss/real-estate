@@ -12,7 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { useState } from "react";
-import { signOut } from "@/lib/actions";
+import { signOut } from "@/lib/auth-actions";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -26,34 +26,42 @@ const NAV = [
 export function AppShell({
   children,
   agentName,
-  demo,
 }: {
   children: React.ReactNode;
   agentName: string;
-  demo: boolean;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur md:hidden">
-        <div className="flex h-14 items-center justify-between px-4">
+      <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 md:px-8">
           <Link href="/dashboard" className="font-serif text-xl text-primary">
             Northline
           </Link>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            aria-label={open ? "Close menu" : "Open menu"}
-            onClick={() => setOpen((value) => !value)}
-          >
-            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </Button>
+          <div className="flex items-center gap-2">
+            <p className="hidden text-sm text-muted-foreground sm:block">{agentName}</p>
+            <form action={signOut}>
+              <Button type="submit" variant="outline" size="sm">
+                <LogOut className="h-4 w-4" />
+                Log out
+              </Button>
+            </form>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="md:hidden"
+              aria-label={open ? "Close menu" : "Open menu"}
+              onClick={() => setOpen((value) => !value)}
+            >
+              {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </Button>
+          </div>
         </div>
         {open ? (
-          <nav className="grid gap-1 border-t border-border px-3 py-3">
+          <nav className="grid gap-1 border-t border-border px-3 py-3 md:hidden">
             {NAV.map((item) => (
               <Link
                 key={item.href}
@@ -69,20 +77,12 @@ export function AppShell({
                 {item.label}
               </Link>
             ))}
-            <form action={signOut}>
-              <Button type="submit" variant="ghost" className="w-full justify-start">
-                Sign out
-              </Button>
-            </form>
           </nav>
         ) : null}
       </header>
 
-      <div className="mx-auto flex min-h-screen max-w-7xl">
-        <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-border bg-card px-4 py-6 md:flex">
-          <Link href="/dashboard" className="mb-8 px-2 font-serif text-2xl text-primary">
-            Northline
-          </Link>
+      <div className="mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-7xl">
+        <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-60 shrink-0 flex-col border-r border-border bg-card px-4 py-6 md:flex">
           <nav className="grid gap-1">
             {NAV.map((item) => {
               const Icon = item.icon;
@@ -104,27 +104,9 @@ export function AppShell({
               );
             })}
           </nav>
-          <div className="mt-auto grid gap-3 px-2">
-            <p className="text-sm text-muted-foreground">{agentName}</p>
-            <form action={signOut}>
-              <Button type="submit" variant="outline" className="w-full">
-                <LogOut className="h-4 w-4" />
-                Sign out
-              </Button>
-            </form>
-          </div>
         </aside>
 
-        <main className="min-w-0 flex-1 px-4 py-6 pb-24 md:px-8 md:pb-8">
-          {demo ? (
-            <div className="mb-4 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950">
-              Sample workspace. Supabase is not configured, so this data stays in memory
-              and resets when the server restarts. Add the env vars in README.md to use a
-              real project.
-            </div>
-          ) : null}
-          {children}
-        </main>
+        <main className="min-w-0 flex-1 px-4 py-6 pb-24 md:px-8 md:pb-8">{children}</main>
       </div>
 
       <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-border bg-card md:hidden">

@@ -48,4 +48,3 @@ export const STATUS_STYLES: Record<ContactStatus, string> = {
   "Not Right Now": "bg-orange-100 text-orange-950 border-orange-300",
 };
 
-export const DEMO_COOKIE = "northline_demo";
