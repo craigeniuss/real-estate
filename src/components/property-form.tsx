@@ -142,6 +142,17 @@ export function PropertyForm({
         />
       </Field>
       <div className="md:col-span-2">
+        <Field label="Video or virtual tour URL" htmlFor="tour_url">
+          <Input
+            id="tour_url"
+            name="tour_url"
+            type="url"
+            placeholder="YouTube, Vimeo, or Matterport link"
+            defaultValue={property?.tour_url ?? ""}
+          />
+        </Field>
+      </div>
+      <div className="md:col-span-2">
         <Field label="Notes" htmlFor="notes">
           <Textarea id="notes" name="notes" defaultValue={property?.notes ?? ""} />
         </Field>

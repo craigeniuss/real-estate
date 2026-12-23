@@ -73,6 +73,7 @@ function readProperty(formData: FormData): PropertyInput {
     settlement_deadline: emptyToNull(formData.get("settlement_deadline")),
     earnest_money: numberOrNull(formData.get("earnest_money")),
     commissions: emptyToNull(formData.get("commissions")),
+    tour_url: emptyToNull(formData.get("tour_url")),
     public_visible: formData.get("public_visible") === "on",
   };
 }
@@ -80,17 +81,49 @@ function readProperty(formData: FormData): PropertyInput {
 export async function saveProfile(formData: FormData) {
   const user = await requireUser();
   const supabase = await createClient();
+  const { data: existing } = await supabase
+    .from("profiles")
+    .select("photo_url")
+    .eq("id", user.id)
+    .maybeSingle();
   const { error } = await supabase.from("profiles").upsert({
     id: user.id,
     name: emptyToNull(formData.get("name")),
     phone: emptyToNull(formData.get("phone")),
     email: emptyToNull(formData.get("email")),
     brokerage: emptyToNull(formData.get("brokerage")),
+    photo_url: existing?.photo_url ?? null,
     updated_at: new Date().toISOString(),
   });
   if (error) throw new Error(error.message);
   revalidatePath("/settings");
   revalidatePath("/dashboard");
+}
+
+export async function uploadProfilePhoto(formData: FormData) {
+  const user = await requireUser();
+  const file = formData.get("photo");
+  if (!(file instanceof File) || file.size === 0) {
+    throw new Error("Choose a photo to upload.");
+  }
+  if (file.size > 8 * 1024 * 1024) {
+    throw new Error("Photos must be 8 MB or smaller.");
+  }
+  const supabase = await createClient();
+  const extension = file.name.split(".").pop()?.toLowerCase() || "jpg";
+  const path = `${user.id}/profile/${crypto.randomUUID()}.${extension}`;
+  const { error: uploadError } = await supabase.storage
+    .from("property-photos")
+    .upload(path, file, { contentType: file.type || "image/jpeg", upsert: false });
+  if (uploadError) throw new Error(uploadError.message);
+  const { data: publicUrl } = supabase.storage.from("property-photos").getPublicUrl(path);
+  const { error } = await supabase.from("profiles").upsert({
+    id: user.id,
+    photo_url: publicUrl.publicUrl,
+    updated_at: new Date().toISOString(),
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath("/settings");
 }
 
 export async function createGroup(formData: FormData) {

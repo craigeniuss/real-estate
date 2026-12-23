@@ -8,6 +8,7 @@ export type Profile = {
   phone: string | null;
   email: string | null;
   brokerage: string | null;
+  photo_url: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -55,6 +56,7 @@ export type Property = {
   settlement_deadline: string | null;
   earnest_money: number | null;
   commissions: string | null;
+  tour_url: string | null;
   public_visible: boolean;
   created_at: string;
   updated_at: string;
@@ -106,11 +108,17 @@ export type PropertyInput = {
   settlement_deadline: string | null;
   earnest_money: number | null;
   commissions: string | null;
+  tour_url: string | null;
   public_visible: boolean;
 };
 
 export type PublicListing = {
   property: Property;
   photos: PropertyPhoto[];
-  agent: Pick<Profile, "name" | "phone" | "email" | "brokerage">;
+  agent: Pick<Profile, "name" | "phone" | "email" | "brokerage" | "photo_url">;
+};
+
+export type PublicLeadResult = {
+  ok: boolean;
+  message: string;
 };

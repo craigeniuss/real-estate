@@ -121,6 +121,7 @@ export async function getPublicListing(slug: string): Promise<PublicListing | nu
         phone: state.profile.phone,
         email: state.profile.email,
         brokerage: state.profile.brokerage,
+        photo_url: state.profile.photo_url ?? null,
       },
     };
   }
@@ -142,7 +143,7 @@ export async function getPublicListing(slug: string): Promise<PublicListing | nu
       .order("order"),
     supabase
       .from("profiles")
-      .select("name, phone, email, brokerage")
+      .select("name, phone, email, brokerage, photo_url")
       .eq("id", property.user_id)
       .maybeSingle(),
   ]);
@@ -155,6 +156,7 @@ export async function getPublicListing(slug: string): Promise<PublicListing | nu
       phone: agent?.phone ?? null,
       email: agent?.email ?? null,
       brokerage: agent?.brokerage ?? null,
+      photo_url: agent?.photo_url ?? null,
     },
   };
 }

@@ -33,7 +33,7 @@ The anon key is meant for the browser. Access is enforced with Row Level Securit
 ## Supabase setup
 
 1. Create a project at [https://supabase.com](https://supabase.com).
-2. Run `supabase/migrations/202612230001_init.sql`, then `supabase/migrations/202612230002_contact_notes.sql`, in the SQL editor.
+2. Run `supabase/migrations/202612230001_init.sql`, then `supabase/migrations/202612230002_contact_notes.sql`, then `supabase/migrations/202612230003_public_listings.sql`, in the SQL editor.
 3. Enable phone login: **Authentication → Providers → Phone**. Configure an SMS provider (Twilio, MessageBird, Vonage, or TextLocal).
 4. Add your site URL under **Authentication → URL Configuration**.
 5. Copy the project URL and anon key into the env vars above.
@@ -53,4 +53,14 @@ After a successful OTP login, the app creates or updates the agent's `profiles` 
 
 Tables: `profiles`, `groups`, `contacts`, `contact_notes`, `properties`, `property_photos`. Contact notes are timestamped. Each contact has one primary group. Contacts, groups, and properties are scoped to the signed-in user. Public visitors can read a property, its photos, and the listing agent's public contact fields only when `public_visible` is true.
 
-Property photos upload to the `property-photos` storage bucket under `{user_id}/{property_id}/...`.
+Property photos upload to the `property-photos` storage bucket under `{user_id}/{property_id}/...`. Agent profile photos use `{user_id}/profile/...` in the same bucket.
+
+## Public listing inquiries
+
+A visitor can submit the lead form on `/p/[slug]` without signing in. The inquiry creates or updates a contact for the listing owner and adds a timestamped note. A showing request sets the contact to Active Clients. An information request sets Not Right Now, unless the contact already has a stronger status.
+
+The lead is saved in the CRM even when notification cannot send. Email or SMS alerts to the agent are not sent yet. They still need an email provider or SMS provider, plus the agent notification address or phone, before inquiries can be pushed outside the CRM.
+
+## Maps
+
+Set `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` to use the Google Maps Embed API. If that key is missing, the public page uses a keyless Google Maps embed centered on the address and says so on the page. Do not commit a real key.

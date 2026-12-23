@@ -1,10 +1,52 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { Mail, Phone } from "lucide-react";
-import { getPublicListing } from "@/lib/data";
+import { PublicGallery } from "@/components/public-gallery";
+import { PublicInquiry } from "@/components/public-inquiry";
+import { ShareProperty } from "@/components/share-property";
 import { STAGE_LABELS } from "@/lib/constants";
-import { formatCurrency } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { getPublicListing } from "@/lib/data";
+import { mapEmbed, tourEmbedUrl } from "@/lib/tour";
+import { formatCurrency, formatDate } from "@/lib/utils";
+
+function listingDescription(address: string, notes: string | null, beds: number | null, baths: number | null) {
+  if (notes?.trim()) return notes.trim().slice(0, 160);
+  const facts = [beds != null ? `${beds} beds` : null, baths != null ? `${baths} baths` : null]
+    .filter(Boolean)
+    .join(", ");
+  return facts ? `${address}. ${facts}.` : address;
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const listing = await getPublicListing(slug);
+  if (!listing) return { title: "Listing not found" };
+
+  const { property, photos, agent } = listing;
+  const title = `${property.address} | ${agent.brokerage || "Northline"}`;
+  const description = listingDescription(
+    property.address,
+    property.notes,
+    property.beds,
+    property.baths,
+  );
+  const image = photos[0]?.url;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: "website",
+      images: image ? [{ url: image, alt: property.address }] : undefined,
+    },
+  };
+}
 
 export default async function PublicPropertyPage({
   params,
@@ -16,113 +58,157 @@ export default async function PublicPropertyPage({
   if (!listing) notFound();
 
   const { property, photos, agent } = listing;
-  const hero = photos[0];
-  const rest = photos.slice(1);
-  const tel = agent.phone?.replace(/[^\d+]/g, "");
+  const tel = agent.phone?.replace(/[^\d+]/g, "") ?? "";
+  const map = mapEmbed(property.address);
+  const tour = tourEmbedUrl(property.tour_url);
+  const facts = [
+    ["Price", property.price != null ? formatCurrency(property.price) : null],
+    ["Beds", property.beds != null ? String(property.beds) : null],
+    ["Baths", property.baths != null ? String(property.baths) : null],
+    ["Square feet", property.square_feet != null ? property.square_feet.toLocaleString() : null],
+    ["Stage", STAGE_LABELS[property.stage]],
+    ["ERTS / BBA expiration", property.erts_bba_expiration ? formatDate(property.erts_bba_expiration) : null],
+    ["Seller disclosure", property.seller_disclosure_deadline ? formatDate(property.seller_disclosure_deadline) : null],
+    ["Due diligence", property.due_diligence_deadline ? formatDate(property.due_diligence_deadline) : null],
+    ["Finance", property.finance_deadline ? formatDate(property.finance_deadline) : null],
+    ["Appraisal", property.appraisal_deadline ? formatDate(property.appraisal_deadline) : null],
+    ["Settlement", property.settlement_deadline ? formatDate(property.settlement_deadline) : null],
+    ["Earnest money", property.earnest_money != null ? formatCurrency(property.earnest_money) : null],
+    ["Commissions", property.commissions],
+  ].filter((item): item is [string, string] => Boolean(item[1]));
 
   return (
     <div className="min-h-screen bg-[#f7f5f1] text-[#12202e]">
-      <header className="absolute inset-x-0 top-0 z-10 flex items-center justify-between bg-gradient-to-b from-black/70 to-transparent px-4 py-4 md:px-8">
-        <p className="font-serif text-xl text-white">
-          {agent.brokerage || "Northline"}
-        </p>
+      <header className="flex items-center justify-between px-4 py-4 md:px-8">
+        <p className="font-serif text-2xl text-[#16344a]">{agent.brokerage || "Northline"}</p>
         {tel ? (
-          <Button asChild variant="accent" size="sm">
-            <a href={`tel:${tel}`}>Call agent</a>
-          </Button>
+          <a href={`tel:${tel}`} className="text-sm font-semibold text-[#0f6b5c]">
+            {agent.phone}
+          </a>
         ) : null}
       </header>
 
-      <section className="relative min-h-[72vh] bg-[#16344a]">
-        {hero ? (
-          <Image
-            src={hero.url}
-            alt={hero.caption || property.address}
-            fill
-            priority
-            sizes="100vw"
-            className="object-cover"
-            unoptimized={hero.url.startsWith("data:")}
-          />
-        ) : null}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-black/20" />
-        <div className="relative mx-auto flex min-h-[72vh] max-w-6xl flex-col justify-end px-4 pb-10 pt-24 md:px-8">
-          <p className="text-sm font-semibold uppercase tracking-[0.16em] text-white/90">
-            {STAGE_LABELS[property.stage]}
-          </p>
-          <h1 className="mt-2 max-w-3xl font-serif text-4xl text-white md:text-6xl">
-            {property.address}
-          </h1>
-          <p className="mt-3 text-2xl font-semibold text-white">
-            {formatCurrency(property.price)}
-          </p>
-          <p className="mt-2 text-white/90">
-            {property.beds ?? "—"} beds · {property.baths ?? "—"} baths ·{" "}
-            {property.square_feet?.toLocaleString() ?? "—"} sq ft
-          </p>
-        </div>
+      <PublicGallery photos={photos} address={property.address} />
+
+      <section className="mx-auto grid max-w-6xl gap-4 px-4 py-6 md:px-8">
+        <p className="w-fit rounded-full bg-[#16344a] px-3 py-1 text-sm font-semibold text-white">
+          {STAGE_LABELS[property.stage]}
+        </p>
+        <h1 className="font-serif text-4xl text-[#16344a] md:text-5xl">{property.address}</h1>
+        <p className="text-3xl font-semibold">{formatCurrency(property.price)}</p>
+        <p className="text-lg text-[#3d4c5c]">
+          {property.beds ?? "—"} beds · {property.baths ?? "—"} baths ·{" "}
+          {property.square_feet?.toLocaleString() ?? "—"} sq ft
+        </p>
       </section>
 
-      <main className="mx-auto grid max-w-6xl gap-8 px-4 py-10 md:grid-cols-[1.6fr_0.8fr] md:px-8">
+      <main className="mx-auto grid max-w-6xl gap-8 px-4 pb-12 md:grid-cols-[1.5fr_0.9fr] md:px-8">
         <div className="grid gap-8">
-          {rest.length > 0 ? (
-            <div className="grid gap-3 sm:grid-cols-2">
-              {rest.map((photo) => (
-                <figure key={photo.id} className="overflow-hidden rounded-xl bg-white">
-                  <div className="relative aspect-[4/3]">
-                    <Image
-                      src={photo.url}
-                      alt={photo.caption || property.address}
-                      fill
-                      sizes="(min-width: 640px) 50vw, 100vw"
-                      className="object-cover"
-                      unoptimized={photo.url.startsWith("data:")}
-                    />
-                  </div>
-                  {photo.caption ? (
-                    <figcaption className="px-3 py-2 text-sm text-[#3d4c5c]">
-                      {photo.caption}
-                    </figcaption>
-                  ) : null}
-                </figure>
-              ))}
-            </div>
-          ) : null}
-
           <section className="rounded-2xl bg-white p-6 shadow-sm">
             <h2 className="font-serif text-2xl">About this home</h2>
             <p className="mt-3 whitespace-pre-wrap text-base leading-7 text-[#243140]">
-              {property.notes || "Details available from the listing agent."}
+              {property.notes?.trim() || "The listing agent can share more about this property."}
             </p>
+          </section>
+
+          <section className="rounded-2xl bg-white p-6 shadow-sm">
+            <h2 className="font-serif text-2xl">Property details</h2>
+            <dl className="mt-4 grid gap-3 sm:grid-cols-2">
+              {facts.map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-sm text-[#3d4c5c]">{label}</dt>
+                  <dd className="font-semibold">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          {tour ? (
+            <section className="overflow-hidden rounded-2xl bg-white shadow-sm">
+              <h2 className="px-6 pt-6 font-serif text-2xl">Tour</h2>
+              <iframe
+                title={`Tour of ${property.address}`}
+                src={tour}
+                className="mt-4 aspect-video w-full"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+              />
+            </section>
+          ) : null}
+
+          <section className="overflow-hidden rounded-2xl bg-white shadow-sm">
+            <div className="px-6 pt-6">
+              <h2 className="font-serif text-2xl">Map</h2>
+              <p className="mt-1 text-sm text-[#3d4c5c]">{property.address}</p>
+              {map.note ? <p className="mt-2 text-sm text-[#3d4c5c]">{map.note}</p> : null}
+            </div>
+            <iframe
+              title={`Map of ${property.address}`}
+              src={map.src}
+              className="mt-4 h-72 w-full border-0"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+            />
           </section>
         </div>
 
-        <aside className="h-fit rounded-2xl bg-white p-6 shadow-sm md:sticky md:top-6">
-          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[#0f6b5c]">
-            Listing agent
-          </p>
-          <h2 className="mt-2 font-serif text-2xl">{agent.name || "Your agent"}</h2>
-          <p className="text-[#3d4c5c]">{agent.brokerage}</p>
-          <div className="mt-5 grid gap-3">
-            {tel ? (
-              <Button asChild size="lg" variant="accent">
-                <a href={`tel:${tel}`}>
-                  <Phone className="h-4 w-4" />
+        <aside className="grid h-fit gap-6">
+          <section className="rounded-2xl bg-white p-6 shadow-sm">
+            <PublicInquiry slug={property.slug} phone={agent.phone} />
+          </section>
+
+          <section className="rounded-2xl bg-white p-6 shadow-sm">
+            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[#0f6b5c]">
+              Listing agent
+            </p>
+            <div className="mt-4 flex items-center gap-3">
+              {agent.photo_url ? (
+                <div className="relative h-16 w-16 overflow-hidden rounded-full bg-[#ece8e1]">
+                  <Image
+                    src={agent.photo_url}
+                    alt={agent.name || "Listing agent"}
+                    fill
+                    sizes="64px"
+                    className="object-cover"
+                    unoptimized={agent.photo_url.startsWith("http://")}
+                  />
+                </div>
+              ) : null}
+              <div>
+                <h2 className="font-serif text-2xl">{agent.name || "Your agent"}</h2>
+                <p className="text-[#3d4c5c]">{agent.brokerage}</p>
+              </div>
+            </div>
+            <div className="mt-4 grid gap-2 text-sm">
+              {tel ? (
+                <a href={`tel:${tel}`} className="font-semibold text-[#0f6b5c]">
                   {agent.phone}
                 </a>
-              </Button>
-            ) : null}
-            {agent.email ? (
-              <Button asChild size="lg" variant="outline">
-                <a href={`mailto:${agent.email}?subject=${encodeURIComponent(property.address)}`}>
-                  <Mail className="h-4 w-4" />
-                  Email about this home
+              ) : null}
+              {agent.email ? (
+                <a href={`mailto:${agent.email}`} className="font-semibold text-[#0f6b5c]">
+                  {agent.email}
                 </a>
-              </Button>
-            ) : null}
-          </div>
+              ) : null}
+            </div>
+          </section>
         </aside>
       </main>
+
+      <footer className="border-t border-[#e4ddd2] px-4 py-8 md:px-8">
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div>
+            <p className="font-serif text-xl">{agent.brokerage || "Northline"}</p>
+            <p className="text-sm text-[#3d4c5c]">
+              {[agent.name, agent.phone, agent.email].filter(Boolean).join(" · ")}
+            </p>
+          </div>
+          <div>
+            <p className="mb-2 text-sm font-semibold">Share this property</p>
+            <ShareProperty address={property.address} />
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
