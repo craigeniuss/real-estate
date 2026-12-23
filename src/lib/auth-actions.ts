@@ -1,15 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { displayPhone, normalizePhone } from "@/lib/phone";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-
-function profilePhone(phone: string | null | undefined) {
-  if (!phone) return null;
-  const normalized = normalizePhone(phone.startsWith("+") ? phone : `+${phone.replace(/\D/g, "")}`);
-  return normalized ? displayPhone(normalized) : phone;
-}
 
 export async function ensureProfileAfterLogin() {
   if (!isSupabaseConfigured()) {
@@ -27,16 +20,16 @@ export async function ensureProfileAfterLogin() {
 
   const { data: existing } = await supabase
     .from("profiles")
-    .select("id, phone")
+    .select("id, email")
     .eq("id", user.id)
     .maybeSingle();
 
   if (existing) {
-    if (!existing.phone && user.phone) {
+    if (!existing.email && user.email) {
       const { error } = await supabase
         .from("profiles")
         .update({
-          phone: profilePhone(user.phone),
+          email: user.email,
           updated_at: new Date().toISOString(),
         })
         .eq("id", user.id);
@@ -45,7 +38,6 @@ export async function ensureProfileAfterLogin() {
   } else {
     const { error } = await supabase.from("profiles").insert({
       id: user.id,
-      phone: profilePhone(user.phone),
       email: user.email ?? null,
     });
     if (error) return { ok: false as const, error: error.message };

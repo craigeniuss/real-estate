@@ -4,20 +4,19 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ensureProfileAfterLogin } from "@/lib/auth-actions";
-import { displayPhone } from "@/lib/phone";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/field";
 
 const SETUP_MESSAGE =
-  "Supabase is not configured, so no SMS was sent and this code cannot be verified. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY, then enable Phone auth and an SMS provider.";
+  "Supabase is not configured, so no email was sent and this code cannot be verified. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY, then enable Email auth.";
 
 export function VerifyForm({
-  phone,
+  email,
   configured,
 }: {
-  phone: string;
+  email: string;
   configured: boolean;
 }) {
   const router = useRouter();
@@ -36,7 +35,7 @@ export function VerifyForm({
 
     const token = code.replace(/\D/g, "");
     if (token.length !== 6) {
-      setError("Enter the 6-digit code from the text message.");
+      setError("Enter the 6-digit code from the email.");
       return;
     }
 
@@ -44,9 +43,9 @@ export function VerifyForm({
     try {
       const supabase = createClient();
       const { error: verifyError } = await supabase.auth.verifyOtp({
-        phone,
+        email,
         token,
-        type: "sms",
+        type: "email",
       });
       if (verifyError) throw verifyError;
 
@@ -65,7 +64,7 @@ export function VerifyForm({
   return (
     <form onSubmit={verify} className="grid gap-4">
       <p className="text-sm text-muted-foreground">
-        Enter the 6-digit code sent to {displayPhone(phone)}.
+        Enter the 6-digit code sent to {email}.
       </p>
       <Field label="One-time code" htmlFor="code">
         <Input
@@ -84,7 +83,7 @@ export function VerifyForm({
         {pending ? "Verifying…" : "Verify and continue"}
       </Button>
       <Button asChild variant="ghost">
-        <Link href="/login">Use a different number</Link>
+        <Link href="/login">Use a different email</Link>
       </Button>
       {error ? (
         <p className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-950">
