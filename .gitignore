@@ -37,6 +37,9 @@ yarn-error.log*
 # netlify
 .netlify
 
+# supabase local
+supabase/.temp
+
 # vercel
 .vercel
 

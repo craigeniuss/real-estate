@@ -105,9 +105,16 @@ export async function getEmailWorkspace(): Promise<EmailWorkspace> {
       tags: (tagsBySubscriber.get(subscriber.id) ?? []).sort((a, b) => a.name.localeCompare(b.name)),
     })),
     tags: (tags ?? []) as EmailTag[],
-    templates: ((templates ?? []) as Array<Omit<EmailTemplate, "blocks"> & { blocks: unknown }>).map(
+    templates: ((templates ?? []) as Array<Omit<EmailTemplate, "blocks" | "category"> & { blocks: unknown; category?: string | null }>).map(
       (template) => ({
         ...template,
+        category:
+          template.category &&
+          ["Just Listed", "Just Sold", "Market Update", "Past Client Check-in", "Buyer Alert", "Recruiting"].includes(
+            template.category,
+          )
+            ? (template.category as EmailTemplate["category"])
+            : null,
         blocks: normalizeBlocks(template.blocks),
       }),
     ),
@@ -126,8 +133,16 @@ export async function getEmailTemplate(id: string): Promise<EmailTemplate | null
   if (isMissingRelation(error)) return null;
   if (error) throw new Error(error.message);
   if (!data) return null;
+  const category = typeof data.category === "string" ? data.category : null;
   return {
-    ...(data as Omit<EmailTemplate, "blocks">),
+    ...(data as Omit<EmailTemplate, "blocks" | "category">),
+    category:
+      category &&
+      ["Just Listed", "Just Sold", "Market Update", "Past Client Check-in", "Buyer Alert", "Recruiting"].includes(
+        category,
+      )
+        ? (category as EmailTemplate["category"])
+        : null,
     blocks: normalizeBlocks(data.blocks),
   };
 }

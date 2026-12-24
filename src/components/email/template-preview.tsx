@@ -90,8 +90,14 @@ export function TemplatePreview({
                 block.price || (property ? formatCurrency(property.price) : "{{price}}"),
                 merge,
               );
-              const beds = block.beds || (property?.beds != null ? String(property.beds) : "");
-              const baths = block.baths || (property?.baths != null ? String(property.baths) : "");
+              const beds = applyMergeTags(
+                block.beds || (property?.beds != null ? String(property.beds) : ""),
+                merge,
+              );
+              const baths = applyMergeTags(
+                block.baths || (property?.baths != null ? String(property.baths) : ""),
+                merge,
+              );
               return (
                 <article key={block.id} className="overflow-hidden rounded-xl border border-border">
                   {imageUrl ? (

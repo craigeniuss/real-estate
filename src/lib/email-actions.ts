@@ -6,6 +6,7 @@ import { isValidEmail, normalizeEmail } from "@/lib/email";
 import {
   EMAIL_SUBSCRIBER_STATUSES,
   normalizeBlocks,
+  isEmailTemplateCategory,
   parseEmailImportCsv,
   parseTagNames,
   starterTemplateBlocks,
@@ -20,7 +21,12 @@ function revalidateEmail(templateId?: string) {
   revalidatePath("/email/lists");
   revalidatePath("/email/subscribers");
   revalidatePath("/email/templates");
-  if (templateId) revalidatePath(`/email/templates/${templateId}`);
+  revalidatePath("/marketing");
+  revalidatePath("/marketing/templates");
+  if (templateId) {
+    revalidatePath(`/email/templates/${templateId}`);
+    revalidatePath(`/marketing/templates/${templateId}`);
+  }
 }
 
 function requireName(value: FormDataEntryValue | string | null, label: string, max: number) {
@@ -373,20 +379,29 @@ export async function saveEmailTemplate(input: {
   name: string;
   subject: string;
   blocks: EmailBlock[];
+  category?: string | null;
 }) {
   const user = await requireUser();
   const name = requireName(input.name, "Template name", 120);
   const subject = input.subject.trim();
   const blocks = normalizeBlocks(input.blocks);
   const supabase = await createClient();
+  const patch: Record<string, unknown> = {
+    name,
+    subject,
+    blocks,
+    updated_at: new Date().toISOString(),
+  };
+  if (input.category !== undefined) {
+    const category = String(input.category ?? "").trim();
+    if (category && !isEmailTemplateCategory(category)) {
+      throw new Error("Choose a valid template category.");
+    }
+    patch.category = category || null;
+  }
   const { error } = await supabase
     .from("email_templates")
-    .update({
-      name,
-      subject,
-      blocks,
-      updated_at: new Date().toISOString(),
-    })
+    .update(patch)
     .eq("id", input.id)
     .eq("user_id", user.id);
   if (error) throw new Error(error.message);
@@ -399,7 +414,7 @@ export async function duplicateEmailTemplate(formData: FormData) {
   const supabase = await createClient();
   const { data: existing, error: existingError } = await supabase
     .from("email_templates")
-    .select("name, subject, blocks")
+    .select("*")
     .eq("id", id)
     .eq("user_id", user.id)
     .maybeSingle();
@@ -409,9 +424,12 @@ export async function duplicateEmailTemplate(formData: FormData) {
     .from("email_templates")
     .insert({
       user_id: user.id,
-      name: `${existing.name} copy`.slice(0, 120),
+      name: `${String(existing.name)} copy`.slice(0, 120),
       subject: existing.subject,
       blocks: normalizeBlocks(existing.blocks),
+      ...(typeof existing.category === "string" || existing.category === null
+        ? { category: existing.category }
+        : {}),
     })
     .select("id")
     .single();
