@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { CONTACT_STATUSES } from "@/lib/constants";
-import { listContacts, listGroups } from "@/lib/data";
+import { listContactBoardExtras, listContacts, listGroups, listProperties } from "@/lib/data";
 import { formatGroupLabel } from "@/lib/groups";
+import type { ContactBoardItem } from "@/lib/types";
 import { AddContactPanel } from "@/components/add-contact-panel";
 import { ContactsBoard } from "@/components/contacts-board";
 import { Button } from "@/components/ui/button";
@@ -15,13 +16,34 @@ export default async function ContactsPage({
 }) {
   const params = await searchParams;
   const showArchived = params.archived === "1";
-  const [contacts, groups] = await Promise.all([
+  const [contacts, groups, properties, extras] = await Promise.all([
     listContacts({ archived: showArchived }),
     listGroups(),
+    listProperties(),
+    listContactBoardExtras(),
   ]);
+  const boardContacts: ContactBoardItem[] = contacts.map((contact) => {
+    const notes = extras.notesByContact[contact.id];
+    return {
+      ...contact,
+      latest_note: notes?.body ?? contact.notes,
+      latest_note_id: notes?.id ?? null,
+      note_count: notes?.count ?? (contact.notes ? 1 : 0),
+      properties: extras.propertiesByContact[contact.id] ?? [],
+      relationships: extras.relationshipsByContact[contact.id] ?? [],
+    };
+  });
   const query = (params.q ?? "").trim().toLowerCase();
-  const filtered = contacts.filter((contact) => {
-    const haystack = [contact.name, contact.phone, contact.phone_2, contact.email, contact.email_2]
+  const filtered = boardContacts.filter((contact) => {
+    const haystack = [
+      contact.name,
+      contact.phone,
+      contact.phone_2,
+      contact.email,
+      contact.email_2,
+      contact.latest_note,
+      contact.notes,
+    ]
       .filter(Boolean)
       .join(" ")
       .toLowerCase();
@@ -40,8 +62,8 @@ export default async function ContactsPage({
         <div>
           <h1 className="font-serif text-3xl text-primary">Contacts</h1>
           <p className="text-muted-foreground">
-            Board view of letter groups, status, and follow-up. Open a row for notes and the full
-            record.
+            Board view of status groups, notes, linked properties, relationships, and follow-up. Open
+            a row for the full record.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -92,7 +114,14 @@ export default async function ContactsPage({
         </form>
       </div>
 
-      <ContactsBoard contacts={filtered} groups={groups} hideEmptyGroups={hideEmptyGroups} />
+      <ContactsBoard
+        contacts={filtered}
+        groups={groups}
+        properties={properties.map((property) => ({ id: property.id, address: property.address }))}
+        allContacts={contacts.map((contact) => ({ id: contact.id, name: contact.name }))}
+        hideEmptyGroups={hideEmptyGroups}
+        linksReady={extras.linksReady}
+      />
     </div>
   );
 }

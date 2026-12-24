@@ -72,6 +72,18 @@ export type PhotoSummary = {
   heroUrl: string | null;
 };
 
+export const CONTACT_RELATIONSHIPS = [
+  "Related",
+  "Spouse",
+  "Partner",
+  "Family",
+  "Lender",
+  "Attorney",
+  "Referral",
+] as const;
+
+export type ContactRelationshipLabel = (typeof CONTACT_RELATIONSHIPS)[number];
+
 export const CONTACT_BOARD_FIELDS = [
   "name",
   "status",

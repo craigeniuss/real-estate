@@ -8,16 +8,20 @@ export function BoardCell({
   children,
   className,
   sticky = false,
+  itemCol,
 }: {
   children: ReactNode;
   className?: string;
   sticky?: boolean;
+  itemCol?: boolean;
 }) {
+  const wide = itemCol ?? sticky;
   return (
     <td
       className={cn(
         "h-11 border-b border-r border-[#e6e9ef] bg-white px-0 align-middle text-sm text-[#323338] last:border-r-0",
-        sticky && "board-item-col sticky left-0 z-10 shadow-[1px_0_0_#e6e9ef]",
+        wide && "board-item-col",
+        sticky && "sticky left-0 z-10 overflow-hidden bg-white shadow-[1px_0_0_#e6e9ef]",
         className,
       )}
     >
@@ -194,6 +198,199 @@ export function StatusCell({
               </span>
             </button>
           ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function NotesCell({
+  value,
+  count,
+  label,
+  onSave,
+}: {
+  value: string;
+  count: number;
+  label: string;
+  onSave: (next: string) => Promise<void>;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(value);
+  const [pending, setPending] = useState(false);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (editing) inputRef.current?.focus();
+  }, [editing]);
+
+  async function commit() {
+    if (pending) return;
+    if (draft.trim() === value.trim()) {
+      setEditing(false);
+      return;
+    }
+    setPending(true);
+    try {
+      await onSave(draft);
+      setEditing(false);
+    } catch {
+      setDraft(value);
+      setEditing(false);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  if (editing) {
+    return (
+      <textarea
+        ref={inputRef}
+        aria-label={label}
+        value={draft}
+        disabled={pending}
+        onChange={(event) => setDraft(event.target.value)}
+        onBlur={() => void commit()}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+            event.preventDefault();
+            void commit();
+          }
+          if (event.key === "Escape") {
+            setDraft(value);
+            setEditing(false);
+          }
+        }}
+        className="h-20 w-full resize-none bg-[#cce5ff] px-2 py-1 text-sm text-[#323338] outline-none"
+      />
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      aria-label={`Edit ${label}`}
+      onClick={() => {
+        setDraft(value);
+        setEditing(true);
+      }}
+      className="flex h-11 w-full items-center truncate px-2 text-left hover:bg-[#f5f6f8]"
+    >
+      {value ? (
+        <span className="truncate">
+          {value}
+          {count > 1 ? <span className="ml-1 text-xs text-[#676879]">· {count} notes</span> : null}
+        </span>
+      ) : (
+        <span className="text-[#c5c7d0]">—</span>
+      )}
+    </button>
+  );
+}
+
+export function LinkPickerCell({
+  label,
+  selectedIds,
+  options,
+  emptyLabel = "—",
+  onSave,
+}: {
+  label: string;
+  selectedIds: string[];
+  options: { id: string; label: string }[];
+  emptyLabel?: string;
+  onSave: (ids: string[]) => Promise<void>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [draft, setDraft] = useState(selectedIds);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const selected = options.filter((option) => selectedIds.includes(option.id));
+  const activeIds = open ? draft : selectedIds;
+
+  useEffect(() => {
+    if (!open) return;
+    function onPointer(event: MouseEvent) {
+      if (!rootRef.current?.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    }
+    function onKey(event: globalThis.KeyboardEvent) {
+      if (event.key === "Escape") {
+        setOpen(false);
+      }
+    }
+    window.addEventListener("mousedown", onPointer);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("mousedown", onPointer);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open, selectedIds]);
+
+  async function toggle(id: string) {
+    const next = activeIds.includes(id) ? activeIds.filter((item) => item !== id) : [...activeIds, id];
+    setDraft(next);
+    setPending(true);
+    try {
+      await onSave(next);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <div ref={rootRef} className="relative h-11">
+      <button
+        type="button"
+        aria-label={label}
+        aria-expanded={open}
+        disabled={pending}
+        onClick={() => {
+          setDraft(selectedIds);
+          setOpen((value) => !value);
+        }}
+        className="flex h-11 w-full items-center gap-1 truncate px-2 text-left text-sm hover:bg-[#f5f6f8]"
+      >
+        {selected.length > 0 ? (
+          selected.map((item) => (
+            <span
+              key={item.id}
+              className="max-w-[7.5rem] truncate rounded bg-[#eceff8] px-1.5 py-0.5 text-xs text-[#323338]"
+            >
+              {item.label}
+            </span>
+          ))
+        ) : (
+          <span className="text-[#c5c7d0]">{emptyLabel}</span>
+        )}
+      </button>
+      {open ? (
+        <div className="absolute left-0 z-30 mt-1 max-h-56 w-56 overflow-auto rounded-md border border-[#d0d4e4] bg-white py-1 shadow-lg">
+          {options.length === 0 ? (
+            <p className="px-3 py-2 text-xs text-[#676879]">Nothing to link yet.</p>
+          ) : (
+            options.map((option) => {
+              const checked = activeIds.includes(option.id);
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => void toggle(option.id)}
+                  className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-[#f5f6f8]"
+                >
+                  <span
+                    className={`inline-flex h-4 w-4 items-center justify-center rounded-sm border ${
+                      checked ? "border-[#0073ea] bg-[#0073ea] text-white" : "border-[#c5c7d0]"
+                    }`}
+                  >
+                    {checked ? "✓" : ""}
+                  </span>
+                  <span className="truncate">{option.label}</span>
+                </button>
+              );
+            })
+          )}
         </div>
       ) : null}
     </div>

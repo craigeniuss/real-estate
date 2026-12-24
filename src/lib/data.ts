@@ -6,15 +6,28 @@ import { sortGroups } from "@/lib/groups";
 import type { PhotoSummary } from "@/lib/board";
 import type {
   Contact,
+  ContactBoardExtras,
+  ContactLink,
+  ContactNote,
+  ContactRelationship,
   Group,
   Profile,
   Property,
   PropertyPhoto,
   PublicListing,
-  ContactNote,
   Notification,
   PageView,
 } from "@/lib/types";
+
+function isMissingRelation(error: { code?: string; message?: string } | null) {
+  if (!error) return false;
+  const message = error.message ?? "";
+  return (
+    error.code === "42P01" ||
+    error.code === "PGRST205" ||
+    /does not exist|schema cache|could not find the table/i.test(message)
+  );
+}
 
 export async function getProfile(): Promise<Profile | null> {
   const user = await requireUser();
@@ -56,6 +69,91 @@ export async function listContactNotes(contactId: string): Promise<ContactNote[]
     .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
   return (data ?? []) as ContactNote[];
+}
+
+export async function listContactBoardExtras(): Promise<ContactBoardExtras> {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const notesByContact: ContactBoardExtras["notesByContact"] = {};
+  const propertiesByContact: Record<string, ContactLink[]> = {};
+  const relationshipsByContact: Record<string, ContactRelationship[]> = {};
+
+  const { data: notes, error: notesError } = await supabase
+    .from("contact_notes")
+    .select("id, contact_id, body, created_at")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false });
+  if (notesError) throw new Error(notesError.message);
+  for (const note of notes ?? []) {
+    const contactId = note.contact_id as string;
+    const current = notesByContact[contactId];
+    if (!current) {
+      notesByContact[contactId] = {
+        id: note.id as string,
+        body: note.body as string,
+        count: 1,
+      };
+    } else {
+      current.count += 1;
+    }
+  }
+
+  const [{ data: propertyLinks, error: propertyError }, { data: properties, error: propertiesError }] =
+    await Promise.all([
+      supabase.from("contact_properties").select("contact_id, property_id").eq("user_id", user.id),
+      supabase.from("properties").select("id, address").eq("user_id", user.id),
+    ]);
+  const linksReady = !isMissingRelation(propertyError);
+  if (propertyError && linksReady) throw new Error(propertyError.message);
+  if (propertiesError) throw new Error(propertiesError.message);
+  const addresses = new Map((properties ?? []).map((property) => [property.id as string, property.address as string]));
+  if (linksReady) {
+    for (const link of propertyLinks ?? []) {
+      const contactId = link.contact_id as string;
+      const propertyId = link.property_id as string;
+      const label = addresses.get(propertyId);
+      if (!label) continue;
+      const list = propertiesByContact[contactId] ?? [];
+      list.push({ id: propertyId, label });
+      propertiesByContact[contactId] = list;
+    }
+  }
+
+  const [{ data: relationshipRows, error: relationshipError }, { data: contactNames, error: namesError }] =
+    await Promise.all([
+      supabase
+        .from("contact_relationships")
+        .select("contact_id, related_contact_id, relationship")
+        .eq("user_id", user.id),
+      supabase.from("contacts").select("id, name").eq("user_id", user.id),
+    ]);
+  if (relationshipError && !isMissingRelation(relationshipError)) {
+    throw new Error(relationshipError.message);
+  }
+  if (namesError) throw new Error(namesError.message);
+  const names = new Map((contactNames ?? []).map((contact) => [contact.id as string, contact.name as string]));
+  if (!relationshipError) {
+    for (const row of relationshipRows ?? []) {
+      const contactId = row.contact_id as string;
+      const relatedId = row.related_contact_id as string;
+      const name = names.get(relatedId);
+      if (!name) continue;
+      const list = relationshipsByContact[contactId] ?? [];
+      list.push({
+        contact_id: relatedId,
+        name,
+        relationship: (row.relationship as string) || "Related",
+      });
+      relationshipsByContact[contactId] = list;
+    }
+  }
+
+  return {
+    notesByContact,
+    propertiesByContact,
+    relationshipsByContact,
+    linksReady: linksReady && !isMissingRelation(relationshipError),
+  };
 }
 
 export async function getContact(id: string): Promise<Contact | null> {
