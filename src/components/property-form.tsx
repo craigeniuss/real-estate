@@ -197,6 +197,40 @@ export function PropertyForm({
           />
         </Field>
       </div>
+      <section className="grid gap-3 rounded-lg border border-border p-4 md:col-span-2">
+        <div>
+          <h3 className="text-base font-semibold text-foreground">Accessibility Features</h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            One feature per line. Leave this blank to hide the public Accessibility Features
+            section and the Fully Accessible Home badge.
+          </p>
+        </div>
+        <Field label="Accessibility features" htmlFor="accessibility_features">
+          <Textarea
+            id="accessibility_features"
+            name="accessibility_features"
+            placeholder="One accessibility feature per line"
+            defaultValue={property?.accessibility_features ?? ""}
+          />
+        </Field>
+      </section>
+      <section className="grid gap-3 rounded-lg border border-border p-4 md:col-span-2">
+        <div>
+          <h3 className="text-base font-semibold text-foreground">Nearby &amp; Community</h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            One item per line. Use Title: description when you want both. Leave this blank to
+            hide the public Nearby &amp; Community section.
+          </p>
+        </div>
+        <Field label="Nearby and community" htmlFor="nearby_community">
+          <Textarea
+            id="nearby_community"
+            name="nearby_community"
+            placeholder="Title: description, one item per line"
+            defaultValue={property?.nearby_community ?? ""}
+          />
+        </Field>
+      </section>
       <div className="md:col-span-2">
         <Field label="Remarks" htmlFor="remarks">
           <Textarea id="remarks" name="remarks" defaultValue={property?.remarks ?? ""} />

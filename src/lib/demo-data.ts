@@ -180,6 +180,10 @@ export function seedProperties(): Property[] {
       hoa_fee: null,
       top_selling_features:
         "Walkable Wash Park location.\nUpdated kitchen with south light.\nFinished basement for guests or work.\nPrivate south-facing yard.",
+      accessibility_features:
+        "Barrier-free ground-floor access\nLowered counters & seated-use kitchen\nWheel-in shower\nExtra-wide doorways and hallways\nSeamless no-step garage access\nFull HVAC air scrubber",
+      nearby_community:
+        "Minutes to Utah Lake: Quick access to the shoreline, trails, and open water.\nClose to I-15: A short drive to the interstate for commuting around Utah County.\nHOA amenities: Pools, trails, clubhouse, fitness, pickleball, tennis, and playgrounds.\nShopping and entertainment: Everyday shopping, dining, and entertainment are nearby.",
       remarks:
         "Sunlit Craftsman two blocks from Wash Park. Updated kitchen, finished basement, and a south-facing yard.",
       commissions: "2.5% buyer / listing side per agreement",
@@ -213,6 +217,8 @@ export function seedProperties(): Property[] {
       garage_spaces: 2,
       hoa_fee: null,
       top_selling_features: null,
+      accessibility_features: null,
+      nearby_community: null,
       remarks: null,
       commissions: "2.5%",
       archived_at: null,
@@ -245,6 +251,8 @@ export function seedProperties(): Property[] {
       garage_spaces: 1,
       hoa_fee: 285,
       top_selling_features: null,
+      accessibility_features: null,
+      nearby_community: null,
       remarks: null,
       commissions: "2.5%",
       archived_at: null,
@@ -277,6 +285,8 @@ export function seedProperties(): Property[] {
       garage_spaces: 2,
       hoa_fee: null,
       top_selling_features: null,
+      accessibility_features: null,
+      nearby_community: null,
       remarks: null,
       commissions: null,
       archived_at: null,
@@ -309,6 +319,8 @@ export function seedProperties(): Property[] {
       garage_spaces: 1,
       hoa_fee: 340,
       top_selling_features: null,
+      accessibility_features: null,
+      nearby_community: null,
       remarks: null,
       commissions: "2.5%",
       archived_at: null,

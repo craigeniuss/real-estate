@@ -1,23 +1,32 @@
 import {
   AirVent,
   Bath,
+  Check,
   CookingPot,
   DoorOpen,
   MoveHorizontal,
   Warehouse,
 } from "lucide-react";
 import { ListingSectionHeading } from "@/components/listing-section-heading";
+import { listingFeatureLines } from "@/lib/listing-feature-text";
 
-const FEATURES = [
-  { label: "Barrier-free ground-floor access", icon: DoorOpen },
-  { label: "Lowered counters & seated-use kitchen", icon: CookingPot },
-  { label: "Wheel-in shower", icon: Bath },
-  { label: "Extra-wide doorways and hallways", icon: MoveHorizontal },
-  { label: "Seamless no-step garage access", icon: Warehouse },
-  { label: "Full HVAC air scrubber", icon: AirVent },
+const FEATURE_ICONS = [
+  { match: /barrier-free|ground-floor/i, icon: DoorOpen },
+  { match: /counter|kitchen|seated-use/i, icon: CookingPot },
+  { match: /shower|bath/i, icon: Bath },
+  { match: /doorway|hallway|wide/i, icon: MoveHorizontal },
+  { match: /garage|no-step/i, icon: Warehouse },
+  { match: /hvac|air scrubber|air/i, icon: AirVent },
 ] as const;
 
-export function PublicAccessibilityFeatures() {
+function featureIcon(label: string) {
+  return FEATURE_ICONS.find((item) => item.match.test(label))?.icon ?? Check;
+}
+
+export function PublicAccessibilityFeatures({ features }: { features: string | null }) {
+  const items = listingFeatureLines(features);
+  if (items.length === 0) return null;
+
   return (
     <section
       id="accessibility"
@@ -32,17 +41,20 @@ export function PublicAccessibilityFeatures() {
           tone="dark"
         />
         <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map(({ label, icon: Icon }) => (
-            <li
-              key={label}
-              className="flex min-h-24 items-start gap-3 rounded-lg border border-white/20 bg-white/5 p-4"
-            >
-              <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-white text-black">
-                <Icon className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <p className="pt-2 text-base font-semibold leading-6 text-white">{label}</p>
-            </li>
-          ))}
+          {items.map((label) => {
+            const Icon = featureIcon(label);
+            return (
+              <li
+                key={label}
+                className="flex min-h-24 items-start gap-3 rounded-lg border border-white/20 bg-white/5 p-4"
+              >
+                <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-white text-black">
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <p className="pt-2 text-base font-semibold leading-6 text-white">{label}</p>
+              </li>
+            );
+          })}
         </ul>
       </div>
     </section>

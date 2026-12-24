@@ -119,7 +119,7 @@ export default async function PropertyDetailPage({
         <CardHeader>
           <CardTitle>Property details</CardTitle>
           <p className="text-sm text-muted-foreground">
-            Fill in the listing facts, remarks, and internal notes.
+            Fill in the listing facts, accessibility features, nearby community notes, remarks, and internal notes.
           </p>
         </CardHeader>
         <CardContent>

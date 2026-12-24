@@ -25,6 +25,12 @@ function propertyFacts(property: Property) {
     property.top_selling_features
       ? `Current top selling features: ${property.top_selling_features}`
       : null,
+    property.accessibility_features
+      ? `Accessibility features: ${property.accessibility_features}`
+      : null,
+    property.nearby_community
+      ? `Nearby and community: ${property.nearby_community}`
+      : null,
   ]
     .filter(Boolean)
     .join("\n");

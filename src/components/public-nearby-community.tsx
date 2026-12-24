@@ -1,30 +1,23 @@
-import { Building2, Car, ShoppingBag, Waves } from "lucide-react";
+import { Building2, Car, MapPin, ShoppingBag, Waves } from "lucide-react";
 import { ListingSectionHeading } from "@/components/listing-section-heading";
+import { listingFeatureLines, splitNearbyItem } from "@/lib/listing-feature-text";
 
-const NEARBY = [
-  {
-    title: "Minutes to Utah Lake",
-    description: "Quick access to the shoreline, trails, and open water.",
-    icon: Waves,
-  },
-  {
-    title: "Close to I-15",
-    description: "A short drive to the interstate for commuting around Utah County.",
-    icon: Car,
-  },
-  {
-    title: "HOA amenities",
-    description: "Pools, trails, clubhouse, fitness, pickleball, tennis, and playgrounds.",
-    icon: Building2,
-  },
-  {
-    title: "Shopping and entertainment",
-    description: "Everyday shopping, dining, and entertainment are nearby.",
-    icon: ShoppingBag,
-  },
+const NEARBY_ICONS = [
+  { match: /lake|water|shore|trail/i, icon: Waves },
+  { match: /i-15|interstate|commut|drive|highway/i, icon: Car },
+  { match: /hoa|amenit|pool|clubhouse|fitness|pickleball|tennis|playground/i, icon: Building2 },
+  { match: /shop|dining|entertainment|restaurant|store/i, icon: ShoppingBag },
 ] as const;
 
-export function PublicNearbyCommunity() {
+function nearbyIcon(title: string, description: string | null) {
+  const text = `${title} ${description ?? ""}`;
+  return NEARBY_ICONS.find((item) => item.match.test(text))?.icon ?? MapPin;
+}
+
+export function PublicNearbyCommunity({ features }: { features: string | null }) {
+  const items = listingFeatureLines(features).map(splitNearbyItem);
+  if (items.length === 0) return null;
+
   return (
     <section
       id="nearby"
@@ -39,20 +32,25 @@ export function PublicNearbyCommunity() {
           description="Everyday conveniences and neighborhood amenities close to this home."
         />
         <ul className="mt-8 grid gap-4 sm:grid-cols-2">
-          {NEARBY.map(({ title, description, icon: Icon }) => (
-            <li
-              key={title}
-              className="flex min-h-28 items-start gap-4 rounded-2xl border border-neutral-200 bg-neutral-50 p-5"
-            >
-              <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-                <Icon className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div>
-                <h3 className="text-lg font-bold text-black">{title}</h3>
-                <p className="mt-1 text-sm leading-6 text-neutral-600 md:text-base">{description}</p>
-              </div>
-            </li>
-          ))}
+          {items.map(({ title, description }) => {
+            const Icon = nearbyIcon(title, description);
+            return (
+              <li
+                key={`${title}:${description ?? ""}`}
+                className="flex min-h-28 items-start gap-4 rounded-2xl border border-neutral-200 bg-neutral-50 p-5"
+              >
+                <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div>
+                  <h3 className="text-lg font-bold text-black">{title}</h3>
+                  {description ? (
+                    <p className="mt-1 text-sm leading-6 text-neutral-600 md:text-base">{description}</p>
+                  ) : null}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       </div>
     </section>
