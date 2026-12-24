@@ -3,7 +3,8 @@ import { requireUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { sortGroups } from "@/lib/groups";
-import type { BoardKind, PhotoSummary } from "@/lib/board";
+import { normalizeBoardColumnType, type BoardKind, type PhotoSummary } from "@/lib/board";
+import { BOARD_COLUMN_FILE_BUCKET, parseBoardColumnFile } from "@/lib/board-column-files";
 import type {
   BoardCustomColumns,
   Contact,
@@ -27,6 +28,18 @@ function isMissingRelation(error: { code?: string; message?: string } | null) {
     error.code === "42P01" ||
     error.code === "PGRST205" ||
     /does not exist|schema cache|could not find the table/i.test(message)
+  );
+}
+
+function isMissingColumn(error: { code?: string; message?: string } | null, column: string) {
+  if (!error) return false;
+  const message = error.message ?? "";
+  return (
+    error.code === "42703" ||
+    error.code === "PGRST204" ||
+    new RegExp(`could not find the '${column}' column|column .*${column}.* does not exist`, "i").test(
+      message,
+    )
   );
 }
 
@@ -160,20 +173,42 @@ export async function listContactBoardExtras(): Promise<ContactBoardExtras> {
 export async function listBoardCustomColumns(board: BoardKind): Promise<BoardCustomColumns> {
   const user = await requireUser();
   const supabase = await createClient();
-  const { data: columns, error: columnsError } = await supabase
+  const typed = await supabase
     .from("board_columns")
-    .select("id, name, position")
+    .select("id, name, position, type")
     .eq("user_id", user.id)
     .eq("board", board)
     .order("position")
     .order("created_at");
+  let columns: { id: string; name: string; position: number; type?: string }[] | null = typed.data;
+  let columnsError = typed.error;
+  let typesReady = true;
+  if (isMissingColumn(columnsError, "type")) {
+    typesReady = false;
+    const fallback = await supabase
+      .from("board_columns")
+      .select("id, name, position")
+      .eq("user_id", user.id)
+      .eq("board", board)
+      .order("position")
+      .order("created_at");
+    columns = fallback.data;
+    columnsError = fallback.error;
+  }
   if (isMissingRelation(columnsError)) {
-    return { ready: false, columns: [], values: {} };
+    return { ready: false, typesReady: false, columns: [], values: {}, fileUrls: {} };
   }
   if (columnsError) throw new Error(columnsError.message);
 
-  const ids = (columns ?? []).map((column) => column.id as string);
+  const mapped = (columns ?? []).map((column) => ({
+    id: column.id as string,
+    name: column.name as string,
+    position: Number(column.position ?? 0),
+    type: normalizeBoardColumnType("type" in column ? column.type : "text"),
+  }));
+  const ids = mapped.map((column) => column.id);
   const values: BoardCustomColumns["values"] = {};
+  const fileUrls: BoardCustomColumns["fileUrls"] = {};
   if (ids.length > 0) {
     const { data: rows, error: valuesError } = await supabase
       .from("board_column_values")
@@ -181,23 +216,35 @@ export async function listBoardCustomColumns(board: BoardKind): Promise<BoardCus
       .eq("user_id", user.id)
       .in("column_id", ids);
     if (valuesError && !isMissingRelation(valuesError)) throw new Error(valuesError.message);
+    const fileColumns = new Set(mapped.filter((column) => column.type === "file").map((column) => column.id));
     for (const row of rows ?? []) {
       const rowId = row.row_id as string;
       const columnId = row.column_id as string;
       const current = values[rowId] ?? {};
       current[columnId] = (row.value as string | null) ?? "";
       values[rowId] = current;
+      if (fileColumns.has(columnId)) {
+        const file = parseBoardColumnFile(current[columnId]);
+        if (file?.path.startsWith(`${user.id}/`)) {
+          const { data: signed } = await supabase.storage
+            .from(BOARD_COLUMN_FILE_BUCKET)
+            .createSignedUrl(file.path, 60 * 60 * 2);
+          if (signed?.signedUrl) {
+            const urls = fileUrls[rowId] ?? {};
+            urls[columnId] = signed.signedUrl;
+            fileUrls[rowId] = urls;
+          }
+        }
+      }
     }
   }
 
   return {
     ready: true,
-    columns: (columns ?? []).map((column) => ({
-      id: column.id as string,
-      name: column.name as string,
-      position: Number(column.position ?? 0),
-    })),
+    typesReady,
+    columns: mapped,
     values,
+    fileUrls,
   };
 }
 

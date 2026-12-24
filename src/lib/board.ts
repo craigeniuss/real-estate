@@ -105,3 +105,37 @@ export function customColumnKey(id: string) {
 export function customColumnId(key: string) {
   return key.startsWith("custom:") ? key.slice("custom:".length) : null;
 }
+
+export const BOARD_COLUMN_TYPES = [
+  "text",
+  "number",
+  "date",
+  "checkbox",
+  "link",
+  "file",
+  "phone",
+  "email",
+  "address",
+] as const;
+
+export type BoardColumnType = (typeof BOARD_COLUMN_TYPES)[number];
+
+export const BOARD_COLUMN_TYPE_LABELS: Record<BoardColumnType, string> = {
+  text: "Text",
+  number: "Number",
+  date: "Date",
+  checkbox: "Checkbox",
+  link: "Link",
+  file: "File",
+  phone: "Phone",
+  email: "Email",
+  address: "Address",
+};
+
+export function isBoardColumnType(value: string): value is BoardColumnType {
+  return (BOARD_COLUMN_TYPES as readonly string[]).includes(value);
+}
+
+export function normalizeBoardColumnType(value: unknown): BoardColumnType {
+  return typeof value === "string" && isBoardColumnType(value) ? value : "text";
+}
