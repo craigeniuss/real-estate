@@ -65,6 +65,8 @@ export type Property = {
   garage_spaces: number | null;
   hoa_fee: number | null;
   top_selling_features: string | null;
+  accessibility_features: string | null;
+  nearby_community: string | null;
   remarks: string | null;
   public_visible: boolean;
   archived_at: string | null;
@@ -125,6 +127,8 @@ export type PropertyInput = {
   garage_spaces: number | null;
   hoa_fee: number | null;
   top_selling_features: string | null;
+  accessibility_features: string | null;
+  nearby_community: string | null;
   remarks: string | null;
   public_visible: boolean;
 };

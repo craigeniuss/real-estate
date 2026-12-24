@@ -2,16 +2,28 @@
 
 import { useState } from "react";
 
-const LINKS = [
+const BASE_LINKS = [
   { href: "#images", label: "Images" },
   { href: "#details", label: "Details" },
   { href: "#map", label: "Map" },
-  { href: "#nearby", label: "Nearby" },
   { href: "#contact", label: "Contact" },
 ];
 
-export function PublicListingNav({ address }: { address: string }) {
+export function PublicListingNav({
+  address,
+  showNearby = false,
+}: {
+  address: string;
+  showNearby?: boolean;
+}) {
   const [open, setOpen] = useState(false);
+  const links = showNearby
+    ? [
+        ...BASE_LINKS.slice(0, 3),
+        { href: "#nearby", label: "Nearby" },
+        BASE_LINKS[3],
+      ]
+    : BASE_LINKS;
 
   return (
     <header className="fixed top-0 z-40 w-full bg-black text-white">
@@ -30,7 +42,7 @@ export function PublicListingNav({ address }: { address: string }) {
           <span className="mt-1.5 block h-0.5 w-6 bg-white" />
         </button>
         <nav className="hidden items-center gap-6 md:flex">
-          {LINKS.map((link) => (
+          {links.map((link) => (
             <a
               key={link.href}
               href={link.href}
@@ -43,7 +55,7 @@ export function PublicListingNav({ address }: { address: string }) {
       </div>
       {open ? (
         <nav className="grid gap-1 border-t border-white/20 px-4 py-3 md:hidden">
-          {LINKS.map((link) => (
+          {links.map((link) => (
             <a
               key={link.href}
               href={link.href}

@@ -18,6 +18,7 @@ import { ShareProperty } from "@/components/share-property";
 import { STAGE_LABELS } from "@/lib/constants";
 import { getPublicListing } from "@/lib/data";
 import { geocodeListingAddress } from "@/lib/geocode";
+import { hasListingFeatures } from "@/lib/listing-feature-text";
 import { LISTING_BROKERAGE, LISTING_CALL_LABEL } from "@/lib/listing-contact";
 import { listingJsonLd, serializeJsonLd } from "@/lib/listing-jsonld";
 import { tourEmbedUrl } from "@/lib/tour";
@@ -103,6 +104,8 @@ export default async function PublicPropertyPage({
   ].filter((item): item is [string, string] => Boolean(item[1]));
   const sellingFeatures = property.top_selling_features?.trim() ?? "";
   const remarks = property.remarks?.trim() || property.notes?.trim() || "";
+  const showAccessibility = hasListingFeatures(property.accessibility_features);
+  const showNearby = hasListingFeatures(property.nearby_community);
 
   return (
     <div data-public-listing className="min-h-screen bg-white text-neutral-800">
@@ -111,8 +114,12 @@ export default async function PublicPropertyPage({
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
       <RecordPublicView slug={property.slug} />
-      <PublicListingNav address={property.address} />
-      <PublicListingHero photo={photos[0]} property={property} />
+      <PublicListingNav address={property.address} showNearby={showNearby} />
+      <PublicListingHero
+        photo={photos[0]}
+        property={property}
+        showAccessibleBadge={showAccessibility}
+      />
       <PublicGallery photos={photos} address={property.address} />
 
       <section id="details" className="scroll-mt-16 bg-neutral-50 px-4 py-14 pb-28 md:px-8 md:py-16 md:pb-16">
@@ -131,7 +138,7 @@ export default async function PublicPropertyPage({
         </div>
       </section>
 
-      <PublicAccessibilityFeatures />
+      <PublicAccessibilityFeatures features={property.accessibility_features} />
 
       <section className="bg-white px-4 py-14 md:px-8 md:py-16">
         <div className="mx-auto grid max-w-5xl gap-14">
@@ -198,7 +205,7 @@ export default async function PublicPropertyPage({
         </div>
       </section>
 
-      <PublicNearbyCommunity />
+      <PublicNearbyCommunity features={property.nearby_community} />
 
       <section id="contact" className="scroll-mt-16 bg-neutral-50 px-4 py-14 pb-28 md:px-8 md:py-16 md:pb-16">
         <div className="mx-auto max-w-5xl">

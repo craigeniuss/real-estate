@@ -89,6 +89,8 @@ function readProperty(formData: FormData): PropertyInput {
     garage_spaces: numberOrNull(formData.get("garage_spaces")),
     hoa_fee: numberOrNull(formData.get("hoa_fee")),
     top_selling_features: emptyToNull(formData.get("top_selling_features")),
+    accessibility_features: emptyToNull(formData.get("accessibility_features")),
+    nearby_community: emptyToNull(formData.get("nearby_community")),
     remarks: emptyToNull(formData.get("remarks")),
     public_visible: formData.get("public_visible") === "on",
   };
