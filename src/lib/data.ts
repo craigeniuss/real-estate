@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { sortGroups } from "@/lib/groups";
+import type { PhotoSummary } from "@/lib/board";
 import type {
   Contact,
   Group,
@@ -181,6 +182,25 @@ export async function listPhotos(propertyId: string): Promise<PropertyPhoto[]> {
     .order("order");
   if (error) throw new Error(error.message);
   return (data ?? []) as PropertyPhoto[];
+}
+
+export async function listPhotoSummaries(): Promise<Record<string, PhotoSummary>> {
+  await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("property_photos")
+    .select("property_id, url, order")
+    .order("order");
+  if (error) throw new Error(error.message);
+  const summaries: Record<string, PhotoSummary> = {};
+  for (const photo of data ?? []) {
+    const propertyId = photo.property_id as string;
+    const current = summaries[propertyId] ?? { count: 0, heroUrl: null };
+    current.count += 1;
+    if (!current.heroUrl) current.heroUrl = photo.url as string;
+    summaries[propertyId] = current;
+  }
+  return summaries;
 }
 
 export async function getPublicListing(slug: string): Promise<PublicListing | null> {

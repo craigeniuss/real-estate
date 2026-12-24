@@ -74,7 +74,7 @@ export function AppShell({
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 md:px-8">
+        <div className="mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-3 px-4 md:px-8">
           <Link href="/dashboard" className="font-serif text-xl text-primary">
             INVESTable
           </Link>
@@ -145,7 +145,7 @@ export function AppShell({
         ) : null}
       </header>
 
-      <div className="mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-7xl">
+      <div className="mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-[1600px]">
         <aside
           className={cn(
             "sticky top-14 hidden h-[calc(100vh-3.5rem)] shrink-0 flex-col border-r border-border bg-card py-6 md:flex",
@@ -190,7 +190,7 @@ export function AppShell({
           </nav>
         </aside>
 
-        <main className="min-w-0 flex-1 px-4 py-6 pb-24 md:px-8 md:pb-8">{children}</main>
+        <main className="min-w-0 flex-1 px-4 py-6 pb-28 md:px-8 md:pb-8">{children}</main>
       </div>
 
       <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-card md:hidden">

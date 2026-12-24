@@ -2,6 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import {
+  CONTACT_BOARD_FIELDS,
+  PROPERTY_BOARD_FIELDS,
+  type ContactBoardField,
+  type PropertyBoardField,
+} from "@/lib/board";
 import { CONTACT_STATUSES, PROPERTY_STAGES } from "@/lib/constants";
 import { DEFAULT_LETTER_GROUPS, normalizeLetterGroupName } from "@/lib/groups";
 import { requireUser } from "@/lib/session";
@@ -667,4 +673,204 @@ export async function deletePropertyPhoto(propertyId: string, photoId: string) {
     remaining.map((item) => item.id),
   );
   revalidateProperty(propertyId, property.slug);
+}
+
+function parseBoardNumber(value: string) {
+  const text = value.trim();
+  if (!text) return null;
+  const parsed = Number(text);
+  if (!Number.isFinite(parsed)) throw new Error("Enter a valid number.");
+  return parsed;
+}
+
+function parseBoardDate(value: string) {
+  const text = value.trim();
+  if (!text) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) throw new Error("Enter a valid date.");
+  return text;
+}
+
+export async function updateContactField(
+  id: string,
+  field: ContactBoardField,
+  value: string,
+) {
+  const user = await requireUser();
+  if (!CONTACT_BOARD_FIELDS.includes(field)) throw new Error("That field cannot be edited here.");
+  const supabase = await createClient();
+  const patch: Record<string, string | null> = { updated_at: new Date().toISOString() };
+
+  if (field === "name") {
+    const name = value.trim();
+    if (!name) throw new Error("Name is required.");
+    patch.name = name;
+  } else if (field === "status") {
+    if (!CONTACT_STATUSES.includes(value as ContactStatus)) throw new Error("Invalid contact status.");
+    patch.status = value;
+  } else if (field === "phone" || field === "phone_2") {
+    patch[field] = formatStoredPhone(value);
+  } else if (field === "email" || field === "email_2") {
+    patch[field] = value.trim() ? value.trim() : null;
+  } else if (field === "last_touch" || field === "follow_up_date") {
+    patch[field] = parseBoardDate(value);
+  } else if (field === "group_id") {
+    const groupId = value.trim() ? value.trim() : null;
+    if (groupId) {
+      const { data: group } = await supabase
+        .from("groups")
+        .select("id")
+        .eq("id", groupId)
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (!group) throw new Error("Letter group not found.");
+    }
+    patch.group_id = groupId;
+  }
+
+  const { error } = await supabase
+    .from("contacts")
+    .update(patch)
+    .eq("id", id)
+    .eq("user_id", user.id);
+  if (error) throw new Error(error.message);
+  revalidateCrm(id);
+}
+
+export async function createContactOnBoard(input: { name: string; groupId: string | null }) {
+  const user = await requireUser();
+  const name = input.name.trim();
+  if (!name) throw new Error("Name is required.");
+  const supabase = await createClient();
+  let groupId = input.groupId;
+  if (groupId) {
+    const { data: group } = await supabase
+      .from("groups")
+      .select("id")
+      .eq("id", groupId)
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (!group) throw new Error("Letter group not found.");
+  } else {
+    groupId = null;
+  }
+  const { data, error } = await supabase
+    .from("contacts")
+    .insert({
+      name,
+      status: "A",
+      last_touch: null,
+      follow_up_date: null,
+      phone: null,
+      phone_2: null,
+      email: null,
+      email_2: null,
+      notes: null,
+      group_id: groupId,
+      user_id: user.id,
+    })
+    .select("id")
+    .single();
+  if (error) throw new Error(error.message);
+  revalidateCrm(data.id);
+  return { id: data.id as string };
+}
+
+export async function updatePropertyField(
+  id: string,
+  field: PropertyBoardField,
+  value: string,
+) {
+  const user = await requireUser();
+  if (!PROPERTY_BOARD_FIELDS.includes(field)) throw new Error("That field cannot be edited here.");
+  const supabase = await createClient();
+  const { data: existing } = await supabase
+    .from("properties")
+    .select("slug, address")
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (!existing) throw new Error("Property not found.");
+
+  const patch: Record<string, string | number | boolean | null> = {
+    updated_at: new Date().toISOString(),
+  };
+  let nextSlug = existing.slug as string;
+
+  if (field === "address") {
+    const address = value.trim();
+    if (!address) throw new Error("Address is required.");
+    patch.address = address;
+    nextSlug = await uniquePropertySlug(supabase, address, id);
+    patch.slug = nextSlug;
+  } else if (field === "stage") {
+    if (!PROPERTY_STAGES.includes(value as PropertyStage)) throw new Error("Invalid property stage.");
+    patch.stage = value;
+  } else if (
+    field === "price" ||
+    field === "beds" ||
+    field === "baths" ||
+    field === "square_feet"
+  ) {
+    patch[field] = parseBoardNumber(value);
+  } else if (field === "property_type") {
+    patch.property_type = value.trim() ? value.trim() : null;
+  } else if (field === "settlement_deadline" || field === "due_diligence_deadline") {
+    patch[field] = parseBoardDate(value);
+  } else if (field === "public_visible") {
+    patch.public_visible = value === "true" || value === "on" || value === "1";
+  }
+
+  const { error } = await supabase
+    .from("properties")
+    .update(patch)
+    .eq("id", id)
+    .eq("user_id", user.id);
+  if (error) throw new Error(error.message);
+  revalidateProperty(id, nextSlug, existing.slug);
+}
+
+export async function createPropertyOnBoard(input: { address: string; stage: PropertyStage }) {
+  const user = await requireUser();
+  const address = input.address.trim();
+  if (!address) throw new Error("Address is required.");
+  if (!PROPERTY_STAGES.includes(input.stage)) throw new Error("Invalid property stage.");
+  const supabase = await createClient();
+  const slug = await uniquePropertySlug(supabase, address);
+  const { data, error } = await supabase
+    .from("properties")
+    .insert({
+      address,
+      slug,
+      stage: input.stage,
+      price: null,
+      beds: null,
+      baths: null,
+      square_feet: null,
+      notes: null,
+      erts_bba_expiration: null,
+      seller_disclosure_deadline: null,
+      due_diligence_deadline: null,
+      finance_deadline: null,
+      appraisal_deadline: null,
+      settlement_deadline: null,
+      earnest_money: null,
+      commissions: null,
+      tour_url: null,
+      property_type: null,
+      year_built: null,
+      lot_size: null,
+      garage_spaces: null,
+      hoa_fee: null,
+      top_selling_features: null,
+      accessibility_features: null,
+      nearby_community: null,
+      remarks: null,
+      public_visible: false,
+      user_id: user.id,
+    })
+    .select("id")
+    .single();
+  if (error) throw new Error(error.message);
+  revalidateProperty(data.id, slug);
+  return { id: data.id as string };
 }
