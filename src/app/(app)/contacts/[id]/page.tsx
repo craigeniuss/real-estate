@@ -66,6 +66,41 @@ export default async function ContactDetailPage({
 
       <Card>
         <CardHeader>
+          <CardTitle>Notes</CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-4">
+          <form action={addNote} className="grid gap-3">
+            <Field label="Add a note" htmlFor="body">
+              <Textarea id="body" name="body" required placeholder="What happened on this touch?" />
+            </Field>
+            <div>
+              <Button type="submit">Save note</Button>
+            </div>
+          </form>
+          <div className="grid gap-3">
+            {notes.map((note) => (
+              <article key={note.id} className="rounded-md border border-border px-3 py-2">
+                <p className="text-xs font-semibold text-muted-foreground">
+                  {new Date(note.created_at).toLocaleString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })}
+                </p>
+                <p className="mt-1 whitespace-pre-wrap text-sm">{note.body}</p>
+              </article>
+            ))}
+            {notes.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No notes yet.</p>
+            ) : null}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle>Quick update</CardTitle>
         </CardHeader>
         <CardContent>
@@ -111,41 +146,6 @@ export default async function ContactDetailPage({
               change, then refresh.
             </p>
           )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Notes</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-4">
-          <form action={addNote} className="grid gap-3">
-            <Field label="Add a note" htmlFor="body">
-              <Textarea id="body" name="body" required placeholder="What happened on this touch?" />
-            </Field>
-            <div>
-              <Button type="submit">Save note</Button>
-            </div>
-          </form>
-          <div className="grid gap-3">
-            {notes.map((note) => (
-              <article key={note.id} className="rounded-md border border-border px-3 py-2">
-                <p className="text-xs font-semibold text-muted-foreground">
-                  {new Date(note.created_at).toLocaleString("en-US", {
-                    month: "short",
-                    day: "numeric",
-                    year: "numeric",
-                    hour: "numeric",
-                    minute: "2-digit",
-                  })}
-                </p>
-                <p className="mt-1 whitespace-pre-wrap text-sm">{note.body}</p>
-              </article>
-            ))}
-            {notes.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No notes yet.</p>
-            ) : null}
-          </div>
         </CardContent>
       </Card>
 

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { CONTACT_STATUSES } from "@/lib/constants";
 import { listContactBoardExtras, listContacts, listGroups, listProperties } from "@/lib/data";
-import { formatGroupLabel } from "@/lib/groups";
 import type { ContactBoardItem } from "@/lib/types";
 import { AddContactPanel } from "@/components/add-contact-panel";
 import { ContactsBoard } from "@/components/contacts-board";
@@ -13,7 +12,7 @@ import { Select } from "@/components/ui/select";
 export default async function ContactsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; group?: string; archived?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; archived?: string }>;
 }) {
   const params = await searchParams;
   const showArchived = params.archived === "1";
@@ -50,12 +49,9 @@ export default async function ContactsPage({
       .toLowerCase();
     const matchesQuery = !query || haystack.includes(query);
     const matchesStatus = !params.status || contact.status === params.status;
-    const matchesGroup =
-      !params.group ||
-      (params.group === "ungrouped" ? !contact.group_id : contact.group_id === params.group);
-    return matchesQuery && matchesStatus && matchesGroup;
+    return matchesQuery && matchesStatus;
   });
-  const hideEmptyGroups = Boolean(query || params.status || params.group);
+  const hideEmptyGroups = Boolean(query || params.status);
 
   return (
     <div className="grid gap-4">
@@ -64,8 +60,7 @@ export default async function ContactsPage({
           <h1 className="font-serif text-3xl text-primary">Contacts</h1>
           <p className="text-muted-foreground">
             Board view of status groups, notes, linked properties, relationships, and follow-up.
-            Status keeps each contact&apos;s letter group when it differs. Open a row for the full
-            record.
+            Open a row for the full record.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -76,9 +71,6 @@ export default async function ContactsPage({
               {showArchived ? "Active contacts" : "Archived contacts"}
             </Link>
           </Button>
-          <Button asChild variant="outline">
-            <Link href="/groups">Manage letter groups</Link>
-          </Button>
         </div>
       </div>
 
@@ -86,7 +78,7 @@ export default async function ContactsPage({
         <span className="rounded-md bg-primary px-3 py-1 text-sm font-semibold text-primary-foreground">
           Main table
         </span>
-        <form className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+        <form className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto]">
           {showArchived ? <input type="hidden" name="archived" value="1" /> : null}
           <Input
             name="q"
@@ -102,15 +94,6 @@ export default async function ContactsPage({
               </option>
             ))}
           </Select>
-          <Select name="group" defaultValue={params.group ?? ""} className="h-9" aria-label="Filter by letter group">
-            <option value="">All letter groups</option>
-            <option value="ungrouped">Ungrouped</option>
-            {groups.map((group) => (
-              <option key={group.id} value={group.id}>
-                {formatGroupLabel(group.name)}
-              </option>
-            ))}
-          </Select>
           <Button type="submit" variant="outline" size="sm">
             Filter
           </Button>
@@ -119,7 +102,6 @@ export default async function ContactsPage({
 
       <ContactsBoard
         contacts={filtered}
-        groups={groups}
         properties={properties.map((property) => ({ id: property.id, address: property.address }))}
         allContacts={contacts.map((contact) => ({ id: contact.id, name: contact.name }))}
         hideEmptyGroups={hideEmptyGroups}
