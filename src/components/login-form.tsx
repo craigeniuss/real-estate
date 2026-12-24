@@ -1,20 +1,25 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { isValidEmail, normalizeEmail } from "@/lib/email";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/field";
 
-export function LoginForm({ configured }: { configured: boolean }) {
-  const router = useRouter();
+export function LoginForm({
+  configured,
+  initialError,
+}: {
+  configured: boolean;
+  initialError?: string | null;
+}) {
   const [email, setEmail] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError ?? null);
   const [pending, setPending] = useState(false);
 
-  async function sendCode(event: FormEvent) {
+  async function sendLink(event: FormEvent) {
     event.preventDefault();
     setError(null);
 
@@ -26,7 +31,9 @@ export function LoginForm({ configured }: { configured: boolean }) {
     const normalized = normalizeEmail(email);
 
     if (!configured) {
-      router.push(`/login/verify?email=${encodeURIComponent(normalized)}`);
+      setError(
+        "Supabase is not configured, so a sign-in link cannot be sent. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY, then enable Email auth.",
+      );
       return;
     }
 
@@ -35,18 +42,43 @@ export function LoginForm({ configured }: { configured: boolean }) {
       const supabase = createClient();
       const { error: otpError } = await supabase.auth.signInWithOtp({
         email: normalized,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
+        },
       });
       if (otpError) throw otpError;
-      router.push(`/login/verify?email=${encodeURIComponent(normalized)}`);
+      setSentTo(normalized);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not send the code.");
+      setError(err instanceof Error ? err.message : "Could not send the sign-in link.");
     } finally {
       setPending(false);
     }
   }
 
+  if (sentTo) {
+    return (
+      <div className="grid gap-4">
+        <p className="text-sm text-muted-foreground">
+          Check your email and open the sign-in link we sent to {sentTo}. You can
+          close this page after you open the link.
+        </p>
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => {
+            setSentTo(null);
+            setEmail(sentTo);
+            setError(null);
+          }}
+        >
+          Use a different email
+        </Button>
+      </div>
+    );
+  }
+
   return (
-    <form onSubmit={sendCode} className="grid gap-4">
+    <form onSubmit={sendLink} className="grid gap-4">
       <Field label="Email" htmlFor="email">
         <Input
           id="email"
@@ -61,7 +93,7 @@ export function LoginForm({ configured }: { configured: boolean }) {
         />
       </Field>
       <Button type="submit" size="lg" disabled={pending}>
-        {pending ? "Sending…" : "Send code"}
+        {pending ? "Sending…" : "Send sign-in link"}
       </Button>
       {error ? (
         <p className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-950">
