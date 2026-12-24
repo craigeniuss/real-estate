@@ -23,7 +23,7 @@ export default async function MarketingLayout({ children }: { children: React.Re
   await processDueMarketingCampaigns(`${proto}://${host}`);
 
   return (
-    <div className="grid gap-6">
+    <div className="grid min-w-0 gap-6">
       <div>
         <h1 className="font-serif text-3xl text-primary">Marketing</h1>
         <p className="text-muted-foreground">

@@ -28,7 +28,7 @@ export function TemplatePreview({
 }) {
   const context = defaultMergeContext(properties[0] ?? null);
   return (
-    <div className={viewport === "mobile" ? "mx-auto w-[375px] max-w-full" : "w-full"}>
+    <div className={viewport === "mobile" ? "mx-auto w-full max-w-[375px] min-w-0" : "w-full min-w-0"}>
       <div className="overflow-hidden rounded-xl border border-border bg-white shadow-sm">
         <div className="border-b border-border bg-[#f7f7f7] px-4 py-3">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Subject</p>

@@ -40,10 +40,10 @@ export default async function CampaignDetailPage({
   const proto = headerStore.get("x-forwarded-proto") || "http";
 
   return (
-    <div className="grid gap-4">
+    <div className="grid min-w-0 gap-4">
       {notice ? <p className="rounded-md border border-primary bg-muted px-3 py-2 text-sm">{notice}</p> : null}
-      <MarketingProviderNotice configured={configured} />
-      <Card>
+      {notice ? null : <MarketingProviderNotice configured={configured} />}
+      <Card className="min-w-0">
         <CardHeader>
           <CardTitle>{campaign.name}</CardTitle>
           <p className="text-sm text-muted-foreground">
@@ -52,7 +52,7 @@ export default async function CampaignDetailPage({
             {campaign.skipped_count ? ` · ${campaign.skipped_count} skipped` : ""}
           </p>
         </CardHeader>
-        <CardContent className="grid gap-4">
+        <CardContent className="grid min-w-0 gap-4">
           <p className="text-sm">
             Lists: {listNames.length ? listNames.join(", ") : "None"} · Tags:{" "}
             {tagNames.length ? tagNames.join(", ") : "None"}
@@ -76,8 +76,8 @@ export default async function CampaignDetailPage({
               </Button>
             </form>
           </div>
-          <div className="grid gap-4 xl:grid-cols-2">
-            <div>
+          <div className="grid min-w-0 gap-4 xl:grid-cols-2">
+            <div className="min-w-0">
               <p className="mb-2 text-sm font-semibold">Desktop preview</p>
               <TemplatePreview
                 subject={campaign.subject}
@@ -86,7 +86,7 @@ export default async function CampaignDetailPage({
                 viewport="desktop"
               />
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="mb-2 text-sm font-semibold">Mobile preview</p>
               <TemplatePreview
                 subject={campaign.subject}

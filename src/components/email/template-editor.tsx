@@ -86,7 +86,7 @@ export function TemplateEditor({
   }
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div className="grid gap-5">
         <div className="grid gap-3 md:grid-cols-2">
           <label className="grid gap-1.5 text-sm font-semibold">

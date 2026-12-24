@@ -17,7 +17,7 @@ export function MarketingProviderNotice({ configured }: { configured: boolean })
     );
   }
   return (
-    <p className="rounded-md border border-foreground bg-muted px-3 py-2 text-sm text-foreground">
+    <p className="break-words rounded-md border border-foreground bg-muted px-3 py-2 text-sm text-foreground">
       Sending needs an email provider. Set <code>RESEND_API_KEY</code> and{" "}
       <code>LEAD_NOTIFICATION_FROM</code>. Campaigns can still be saved and scheduled.
     </p>
