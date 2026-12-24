@@ -72,7 +72,9 @@ body:has([data-public-listing]) {
   --card: #ffffff;
   --muted: #f4f4f4;
   --muted-foreground: #525252;
-  --border: #1e1e1e;
+  --border: #d4d4d4;
+  --input: #d4d4d4;
+  --primary-foreground: #ffffff;
   background: #ffffff;
   color: #262626;
 }
@@ -88,6 +90,26 @@ body:has([data-public-listing]) {
 [data-public-listing] textarea,
 [data-public-listing] select {
   background: #ffffff;
+}
+
+[data-public-listing] .leaflet-container {
+  z-index: 0;
+  font-family: inherit;
+}
+
+[data-public-listing] .listing-map-marker {
+  background: transparent;
+  border: 0;
+}
+
+[data-public-listing] .listing-map-marker span {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border: 3px solid #ffffff;
+  border-radius: 999px;
+  background: #0054a0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
 
 h1,

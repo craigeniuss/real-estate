@@ -33,7 +33,7 @@ export function PublicListingActionBar() {
       <div className="flex items-stretch gap-2">
         <a
           href="#showing"
-          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md bg-white px-3 text-sm font-semibold text-black"
+          className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground"
         >
           Schedule a Showing
         </a>
