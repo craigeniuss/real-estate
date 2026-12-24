@@ -15,6 +15,10 @@ import { requireUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import type { ContactInput, ContactStatus, PropertyInput, PropertyStage } from "@/lib/types";
 import { displayPhone, normalizePhone } from "@/lib/phone";
+import {
+  isOwnedPropertyPhotoPath,
+  PROPERTY_PHOTO_BUCKET,
+} from "@/lib/property-photo-files";
 import { slugify } from "@/lib/utils";
 
 function formatStoredPhone(value: FormDataEntryValue | null) {
@@ -173,10 +177,10 @@ export async function uploadProfilePhoto(formData: FormData) {
   const extension = file.name.split(".").pop()?.toLowerCase() || "jpg";
   const path = `${user.id}/profile/${crypto.randomUUID()}.${extension}`;
   const { error: uploadError } = await supabase.storage
-    .from("property-photos")
+    .from(PROPERTY_PHOTO_BUCKET)
     .upload(path, file, { contentType: file.type || "image/jpeg", upsert: false });
   if (uploadError) throw new Error(uploadError.message);
-  const { data: publicUrl } = supabase.storage.from("property-photos").getPublicUrl(path);
+  const { data: publicUrl } = supabase.storage.from(PROPERTY_PHOTO_BUCKET).getPublicUrl(path);
   const { error } = await supabase.from("profiles").upsert({
     id: user.id,
     photo_url: publicUrl.publicUrl,
@@ -200,10 +204,10 @@ export async function uploadBrokerageLogo(formData: FormData) {
   const extension = file.name.split(".").pop()?.toLowerCase() || "jpg";
   const path = `${user.id}/profile/logo-${crypto.randomUUID()}.${extension}`;
   const { error: uploadError } = await supabase.storage
-    .from("property-photos")
+    .from(PROPERTY_PHOTO_BUCKET)
     .upload(path, file, { contentType: file.type || "image/jpeg", upsert: false });
   if (uploadError) throw new Error(uploadError.message);
-  const { data: publicUrl } = supabase.storage.from("property-photos").getPublicUrl(path);
+  const { data: publicUrl } = supabase.storage.from(PROPERTY_PHOTO_BUCKET).getPublicUrl(path);
   const { error } = await supabase.from("profiles").upsert({
     id: user.id,
     logo_url: publicUrl.publicUrl,
@@ -599,12 +603,9 @@ async function writePhotoOrder(
   }
 }
 
-export async function addPropertyPhotos(propertyId: string, formData: FormData) {
+export async function recordPropertyPhotos(propertyId: string, paths: string[]) {
   const user = await requireUser();
-  const files = formData
-    .getAll("photos")
-    .filter((value): value is File => value instanceof File && value.size > 0);
-  if (files.length === 0) {
+  if (paths.length === 0) {
     throw new Error("Choose at least one photo to upload.");
   }
 
@@ -613,20 +614,19 @@ export async function addPropertyPhotos(propertyId: string, formData: FormData) 
   const existing = await orderedPhotos(supabase, propertyId);
   let nextOrder = existing.length;
 
-  for (const file of files) {
-    if (file.size > 8 * 1024 * 1024) {
-      throw new Error("Photos must be 8 MB or smaller.");
+  for (const path of paths) {
+    if (!isOwnedPropertyPhotoPath(path, user.id, propertyId)) {
+      throw new Error("Photo path is invalid.");
     }
-    if (file.type && !file.type.startsWith("image/")) {
-      throw new Error("Only image files can be uploaded.");
+    const { error: storedError } = await supabase.storage
+      .from(PROPERTY_PHOTO_BUCKET)
+      .createSignedUrl(path, 30);
+    if (storedError) {
+      throw new Error("Uploaded photo was not found in storage.");
     }
-    const extension = file.name.split(".").pop()?.toLowerCase() || "jpg";
-    const path = `${user.id}/${propertyId}/${crypto.randomUUID()}.${extension}`;
-    const { error: uploadError } = await supabase.storage
-      .from("property-photos")
-      .upload(path, file, { contentType: file.type || "image/jpeg", upsert: false });
-    if (uploadError) throw new Error(uploadError.message);
-    const { data: publicUrl } = supabase.storage.from("property-photos").getPublicUrl(path);
+    const { data: publicUrl } = supabase.storage
+      .from(PROPERTY_PHOTO_BUCKET)
+      .getPublicUrl(path);
     const { error } = await supabase.from("property_photos").insert({
       property_id: propertyId,
       url: publicUrl.publicUrl,
@@ -705,7 +705,7 @@ export async function deletePropertyPhoto(propertyId: string, photoId: string) {
   const index = photo.url.indexOf(marker);
   if (index >= 0) {
     const path = decodeURIComponent(photo.url.slice(index + marker.length));
-    await supabase.storage.from("property-photos").remove([path]);
+    await supabase.storage.from(PROPERTY_PHOTO_BUCKET).remove([path]);
   }
   const { error } = await supabase.from("property_photos").delete().eq("id", photoId);
   if (error) throw new Error(error.message);

@@ -1,7 +1,13 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { addPropertyPhotos } from "@/lib/actions";
+import { useRouter } from "next/navigation";
+import { recordPropertyPhotos } from "@/lib/actions";
+import { assertPropertyPhotoFile } from "@/lib/property-photo-files";
+import {
+  removeUploadedPropertyPhotos,
+  uploadPropertyPhotosToStorage,
+} from "@/lib/property-photo-upload";
 import type { Property } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -20,6 +26,7 @@ export function PropertyPhotoDropzone({
   propertyId?: string;
   lockProperty?: boolean;
 }) {
+  const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [selectedId, setSelectedId] = useState(propertyId ?? properties[0]?.id ?? "");
   const [dragging, setDragging] = useState(false);
@@ -40,14 +47,21 @@ export function PropertyPhotoDropzone({
     setPending(true);
     setError(null);
     setMessage(null);
+    let uploadedPaths: string[] = [];
     try {
-      const formData = new FormData();
-      for (const file of images) formData.append("photos", file);
-      await addPropertyPhotos(selectedId, formData);
+      for (const file of images) assertPropertyPhotoFile(file);
+      uploadedPaths = await uploadPropertyPhotosToStorage(selectedId, images);
+      await recordPropertyPhotos(selectedId, uploadedPaths);
       setMessage(
         images.length === 1 ? "Photo uploaded." : `${images.length} photos uploaded.`,
       );
+      router.refresh();
     } catch (caught) {
+      try {
+        await removeUploadedPropertyPhotos(uploadedPaths);
+      } catch {
+        // Keep the original upload error if cleanup fails.
+      }
       setError(caught instanceof Error ? caught.message : "Photo upload failed.");
     } finally {
       setPending(false);
