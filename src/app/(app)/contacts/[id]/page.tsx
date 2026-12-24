@@ -1,8 +1,9 @@
 import { notFound } from "next/navigation";
 import { addContactNote, archiveContact, restoreContact, updateContact } from "@/lib/actions";
-import { getContact, listContactNotes, listGroups } from "@/lib/data";
+import { getContact, listContactBoardExtras, listContactNotes, listContacts, listGroups, listProperties } from "@/lib/data";
 import { formatDate } from "@/lib/utils";
 import { ContactForm } from "@/components/contact-form";
+import { ContactLinks } from "@/components/contact-links";
 import { ContactQuickActions } from "@/components/contact-quick-actions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,10 +19,13 @@ export default async function ContactDetailPage({
 }) {
   const { id } = await params;
   const { saved } = await searchParams;
-  const [contact, groups, notes] = await Promise.all([
+  const [contact, groups, notes, extras, properties, contacts] = await Promise.all([
     getContact(id),
     listGroups(),
     listContactNotes(id),
+    listContactBoardExtras(),
+    listProperties(),
+    listContacts(),
   ]);
   if (!contact) notFound();
 
@@ -80,6 +84,33 @@ export default async function ContactDetailPage({
             contact={contact}
             submitLabel="Save changes"
           />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Links</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {extras.linksReady ? (
+            <ContactLinks
+              contactId={contact.id}
+              properties={properties.map((property) => ({
+                id: property.id,
+                address: property.address,
+              }))}
+              linkedProperties={extras.propertiesByContact[contact.id] ?? []}
+              contacts={contacts
+                .filter((item) => item.id !== contact.id)
+                .map((item) => ({ id: item.id, name: item.name }))}
+              relationships={extras.relationshipsByContact[contact.id] ?? []}
+            />
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Property and relationship links need the new contact link tables. Run the SQL from this
+              change, then refresh.
+            </p>
+          )}
         </CardContent>
       </Card>
 

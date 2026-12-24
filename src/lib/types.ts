@@ -90,6 +90,32 @@ export type ContactNote = {
   created_at: string;
 };
 
+export type ContactLink = {
+  id: string;
+  label: string;
+};
+
+export type ContactRelationship = {
+  contact_id: string;
+  name: string;
+  relationship: string;
+};
+
+export type ContactBoardItem = Contact & {
+  latest_note: string | null;
+  latest_note_id: string | null;
+  note_count: number;
+  properties: ContactLink[];
+  relationships: ContactRelationship[];
+};
+
+export type ContactBoardExtras = {
+  notesByContact: Record<string, { id: string; body: string; count: number }>;
+  propertiesByContact: Record<string, ContactLink[]>;
+  relationshipsByContact: Record<string, ContactRelationship[]>;
+  linksReady: boolean;
+};
+
 export type ContactInput = {
   name: string;
   status: ContactStatus;

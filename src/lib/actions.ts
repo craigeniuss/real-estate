@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
   CONTACT_BOARD_FIELDS,
+  CONTACT_RELATIONSHIPS,
   PROPERTY_BOARD_FIELDS,
   type ContactBoardField,
   type PropertyBoardField,
@@ -61,6 +62,38 @@ function revalidateCrm(contactId?: string) {
   revalidatePath("/groups");
   revalidatePath("/dashboard");
   if (contactId) revalidatePath(`/contacts/${contactId}`);
+}
+
+function todayDate() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+async function ownedContact(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  contactId: string,
+  userId: string,
+) {
+  const { data: contact } = await supabase
+    .from("contacts")
+    .select("id, last_touch")
+    .eq("id", contactId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (!contact) throw new Error("Contact not found.");
+  return contact;
+}
+
+async function markContactTouched(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  contactId: string,
+  userId: string,
+) {
+  const { error } = await supabase
+    .from("contacts")
+    .update({ last_touch: todayDate(), updated_at: new Date().toISOString() })
+    .eq("id", contactId)
+    .eq("user_id", userId);
+  if (error) throw new Error(error.message);
 }
 
 function readProperty(formData: FormData): PropertyInput {
@@ -309,11 +342,17 @@ export async function updateContact(id: string, formData: FormData) {
   const user = await requireUser();
   const input = readContact(formData);
   const supabase = await createClient();
+  const existing = await ownedContact(supabase, id, user.id);
   const { notes, ...fields } = input;
   void notes;
+  const lastTouchChanged = (fields.last_touch ?? null) !== ((existing.last_touch as string | null) ?? null);
   const { error } = await supabase
     .from("contacts")
-    .update({ ...fields, updated_at: new Date().toISOString() })
+    .update({
+      ...fields,
+      last_touch: lastTouchChanged ? fields.last_touch : todayDate(),
+      updated_at: new Date().toISOString(),
+    })
     .eq("id", id)
     .eq("user_id", user.id);
   if (error) throw new Error(error.message);
@@ -328,7 +367,7 @@ export async function updateContactStatus(id: string, formData: FormData) {
   const supabase = await createClient();
   const { error } = await supabase
     .from("contacts")
-    .update({ status, updated_at: new Date().toISOString() })
+    .update({ status, last_touch: todayDate(), updated_at: new Date().toISOString() })
     .eq("id", id)
     .eq("user_id", user.id);
   if (error) throw new Error(error.message);
@@ -356,7 +395,11 @@ export async function setFollowUpDate(id: string, formData: FormData) {
   const supabase = await createClient();
   const { error } = await supabase
     .from("contacts")
-    .update({ follow_up_date: followUp, updated_at: new Date().toISOString() })
+    .update({
+      follow_up_date: followUp,
+      last_touch: todayDate(),
+      updated_at: new Date().toISOString(),
+    })
     .eq("id", id)
     .eq("user_id", user.id);
   if (error) throw new Error(error.message);
@@ -368,19 +411,19 @@ export async function addContactNote(contactId: string, formData: FormData) {
   const body = String(formData.get("body") ?? "").trim();
   if (!body) throw new Error("Note cannot be empty.");
   const supabase = await createClient();
-  const { data: contact } = await supabase
-    .from("contacts")
-    .select("id")
-    .eq("id", contactId)
-    .eq("user_id", user.id)
-    .maybeSingle();
-  if (!contact) throw new Error("Contact not found.");
+  await ownedContact(supabase, contactId, user.id);
   const { error } = await supabase.from("contact_notes").insert({
     contact_id: contactId,
     user_id: user.id,
     body,
   });
   if (error) throw new Error(error.message);
+  const { error: noteFieldError } = await supabase
+    .from("contacts")
+    .update({ notes: body, last_touch: todayDate(), updated_at: new Date().toISOString() })
+    .eq("id", contactId)
+    .eq("user_id", user.id);
+  if (noteFieldError) throw new Error(noteFieldError.message);
   revalidateCrm(contactId);
 }
 
@@ -699,6 +742,9 @@ export async function updateContactField(
   if (!CONTACT_BOARD_FIELDS.includes(field)) throw new Error("That field cannot be edited here.");
   const supabase = await createClient();
   const patch: Record<string, string | null> = { updated_at: new Date().toISOString() };
+  if (field !== "last_touch") {
+    patch.last_touch = todayDate();
+  }
 
   if (field === "name") {
     const name = value.trim();
@@ -736,36 +782,25 @@ export async function updateContactField(
   revalidateCrm(id);
 }
 
-export async function createContactOnBoard(input: { name: string; groupId: string | null }) {
+export async function createContactOnBoard(input: { name: string; status?: ContactStatus | null }) {
   const user = await requireUser();
   const name = input.name.trim();
   if (!name) throw new Error("Name is required.");
+  const status = input.status && CONTACT_STATUSES.includes(input.status) ? input.status : "A";
   const supabase = await createClient();
-  let groupId = input.groupId;
-  if (groupId) {
-    const { data: group } = await supabase
-      .from("groups")
-      .select("id")
-      .eq("id", groupId)
-      .eq("user_id", user.id)
-      .maybeSingle();
-    if (!group) throw new Error("Letter group not found.");
-  } else {
-    groupId = null;
-  }
   const { data, error } = await supabase
     .from("contacts")
     .insert({
       name,
-      status: "A",
-      last_touch: null,
+      status,
+      last_touch: todayDate(),
       follow_up_date: null,
       phone: null,
       phone_2: null,
       email: null,
       email_2: null,
       notes: null,
-      group_id: groupId,
+      group_id: null,
       user_id: user.id,
     })
     .select("id")
@@ -773,6 +808,181 @@ export async function createContactOnBoard(input: { name: string; groupId: strin
   if (error) throw new Error(error.message);
   revalidateCrm(data.id);
   return { id: data.id as string };
+}
+
+export async function updateContactBoardNote(contactId: string, body: string) {
+  const user = await requireUser();
+  const supabase = await createClient();
+  await ownedContact(supabase, contactId, user.id);
+  const text = body.trim();
+  const { data: latest } = await supabase
+    .from("contact_notes")
+    .select("id")
+    .eq("contact_id", contactId)
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (!text) {
+    if (latest) {
+      const { error } = await supabase
+        .from("contact_notes")
+        .delete()
+        .eq("id", latest.id)
+        .eq("user_id", user.id);
+      if (error) throw new Error(error.message);
+    }
+  } else if (latest) {
+    const { error } = await supabase
+      .from("contact_notes")
+      .update({ body: text })
+      .eq("id", latest.id)
+      .eq("user_id", user.id);
+    if (error) throw new Error(error.message);
+  } else {
+    const { error } = await supabase.from("contact_notes").insert({
+      contact_id: contactId,
+      user_id: user.id,
+      body: text,
+    });
+    if (error) throw new Error(error.message);
+  }
+
+  const { data: remaining } = await supabase
+    .from("contact_notes")
+    .select("body")
+    .eq("contact_id", contactId)
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const { error: contactError } = await supabase
+    .from("contacts")
+    .update({
+      notes: remaining?.body ?? (text || null),
+      last_touch: todayDate(),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", contactId)
+    .eq("user_id", user.id);
+  if (contactError) throw new Error(contactError.message);
+  revalidateCrm(contactId);
+}
+
+async function ownedPropertyId(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  propertyId: string,
+  userId: string,
+) {
+  const { data: property } = await supabase
+    .from("properties")
+    .select("id")
+    .eq("id", propertyId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (!property) throw new Error("Property not found.");
+  return property.id as string;
+}
+
+export async function setContactProperties(contactId: string, propertyIds: string[]) {
+  const user = await requireUser();
+  const supabase = await createClient();
+  await ownedContact(supabase, contactId, user.id);
+  const uniqueIds = [...new Set(propertyIds.filter(Boolean))];
+  for (const propertyId of uniqueIds) {
+    await ownedPropertyId(supabase, propertyId, user.id);
+  }
+  const { error: deleteError } = await supabase
+    .from("contact_properties")
+    .delete()
+    .eq("contact_id", contactId)
+    .eq("user_id", user.id);
+  if (deleteError) throw new Error(deleteError.message);
+  if (uniqueIds.length > 0) {
+    const { error } = await supabase.from("contact_properties").insert(
+      uniqueIds.map((propertyId) => ({
+        contact_id: contactId,
+        property_id: propertyId,
+        user_id: user.id,
+      })),
+    );
+    if (error) throw new Error(error.message);
+  }
+  await markContactTouched(supabase, contactId, user.id);
+  revalidateCrm(contactId);
+  for (const propertyId of uniqueIds) {
+    revalidatePath(`/properties/${propertyId}`);
+  }
+}
+
+export async function setContactRelationships(
+  contactId: string,
+  related: { contactId: string; relationship?: string }[],
+) {
+  const user = await requireUser();
+  const supabase = await createClient();
+  await ownedContact(supabase, contactId, user.id);
+  const unique = new Map<string, string>();
+  for (const item of related) {
+    const relatedId = item.contactId.trim();
+    if (!relatedId || relatedId === contactId) continue;
+    await ownedContact(supabase, relatedId, user.id);
+    const label = (item.relationship ?? "Related").trim() || "Related";
+    if (!(CONTACT_RELATIONSHIPS as readonly string[]).includes(label)) {
+      throw new Error("Choose a relationship from the list.");
+    }
+    unique.set(relatedId, label);
+  }
+
+  const { data: existing, error: existingError } = await supabase
+    .from("contact_relationships")
+    .select("related_contact_id")
+    .eq("contact_id", contactId)
+    .eq("user_id", user.id);
+  if (existingError) throw new Error(existingError.message);
+  const previousIds = (existing ?? []).map((row) => row.related_contact_id as string);
+
+  const { error: deleteForward } = await supabase
+    .from("contact_relationships")
+    .delete()
+    .eq("contact_id", contactId)
+    .eq("user_id", user.id);
+  if (deleteForward) throw new Error(deleteForward.message);
+  if (previousIds.length > 0) {
+    const { error: deleteReverse } = await supabase
+      .from("contact_relationships")
+      .delete()
+      .eq("related_contact_id", contactId)
+      .eq("user_id", user.id)
+      .in("contact_id", previousIds);
+    if (deleteReverse) throw new Error(deleteReverse.message);
+  }
+
+  const rows = [...unique.entries()].flatMap(([relatedId, relationship]) => [
+    {
+      contact_id: contactId,
+      related_contact_id: relatedId,
+      user_id: user.id,
+      relationship,
+    },
+    {
+      contact_id: relatedId,
+      related_contact_id: contactId,
+      user_id: user.id,
+      relationship,
+    },
+  ]);
+  if (rows.length > 0) {
+    const { error } = await supabase.from("contact_relationships").insert(rows);
+    if (error) throw new Error(error.message);
+  }
+  await markContactTouched(supabase, contactId, user.id);
+  for (const relatedId of unique.keys()) {
+    await markContactTouched(supabase, relatedId, user.id);
+    revalidateCrm(relatedId);
+  }
+  revalidateCrm(contactId);
 }
 
 export async function updatePropertyField(
