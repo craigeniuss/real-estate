@@ -107,6 +107,13 @@ export type ContactBoardItem = Contact & {
   note_count: number;
   properties: ContactLink[];
   relationships: ContactRelationship[];
+  tags: string[];
+};
+
+export type ContactTags = {
+  ready: boolean;
+  tagsByContact: Record<string, string[]>;
+  names: string[];
 };
 
 export type ContactBoardExtras = {

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CONTACT_STATUSES } from "@/lib/constants";
-import { listBoardCustomColumns, listContactBoardExtras, listContacts, listGroups, listProperties } from "@/lib/data";
+import { listBoardCustomColumns, listContactBoardExtras, listContactTags, listContacts, listGroups, listProperties } from "@/lib/data";
+import { contactTagKey } from "@/lib/board";
 import type { ContactBoardItem } from "@/lib/types";
 import { AddContactPanel } from "@/components/add-contact-panel";
 import { ContactsBoard } from "@/components/contacts-board";
@@ -12,16 +13,17 @@ import { Select } from "@/components/ui/select";
 export default async function ContactsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; archived?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; tag?: string; archived?: string }>;
 }) {
   const params = await searchParams;
   const showArchived = params.archived === "1";
-  const [contacts, groups, properties, extras, customColumns] = await Promise.all([
+  const [contacts, groups, properties, extras, customColumns, contactTags] = await Promise.all([
     listContacts({ archived: showArchived }),
     listGroups(),
     listProperties(),
     listContactBoardExtras(),
     listBoardCustomColumns("contacts"),
+    listContactTags(),
   ]);
   const boardContacts: ContactBoardItem[] = contacts.map((contact) => {
     const notes = extras.notesByContact[contact.id];
@@ -32,9 +34,11 @@ export default async function ContactsPage({
       note_count: notes?.count ?? (contact.notes ? 1 : 0),
       properties: extras.propertiesByContact[contact.id] ?? [],
       relationships: extras.relationshipsByContact[contact.id] ?? [],
+      tags: contactTags.tagsByContact[contact.id] ?? [],
     };
   });
   const query = (params.q ?? "").trim().toLowerCase();
+  const tagFilter = (params.tag ?? "").trim();
   const filtered = boardContacts.filter((contact) => {
     const haystack = [
       contact.name,
@@ -44,15 +48,18 @@ export default async function ContactsPage({
       contact.email_2,
       contact.latest_note,
       contact.notes,
+      ...contact.tags,
     ]
       .filter(Boolean)
       .join(" ")
       .toLowerCase();
     const matchesQuery = !query || haystack.includes(query);
     const matchesStatus = !params.status || contact.status === params.status;
-    return matchesQuery && matchesStatus;
+    const matchesTag =
+      !tagFilter || contact.tags.some((tag) => contactTagKey(tag) === contactTagKey(tagFilter));
+    return matchesQuery && matchesStatus && matchesTag;
   });
-  const hideEmptyGroups = Boolean(query || params.status);
+  const hideEmptyGroups = Boolean(query || params.status || tagFilter);
 
   return (
     <div className="grid gap-4">
@@ -79,7 +86,7 @@ export default async function ContactsPage({
         <span className="rounded-md bg-primary px-3 py-1 text-sm font-semibold text-primary-foreground">
           Main table
         </span>
-        <form className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto]">
+        <form className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
           {showArchived ? <input type="hidden" name="archived" value="1" /> : null}
           <Input
             name="q"
@@ -92,6 +99,14 @@ export default async function ContactsPage({
             {CONTACT_STATUSES.map((status) => (
               <option key={status} value={status}>
                 {status}
+              </option>
+            ))}
+          </Select>
+          <Select name="tag" defaultValue={params.tag ?? ""} className="h-9" aria-label="Filter by tag">
+            <option value="">All tags</option>
+            {contactTags.names.map((tag) => (
+              <option key={tag} value={tag}>
+                {tag}
               </option>
             ))}
           </Select>
@@ -112,6 +127,8 @@ export default async function ContactsPage({
         customFileUrls={customColumns.fileUrls}
         customColumnsReady={customColumns.ready}
         customColumnTypesReady={customColumns.typesReady}
+        tagsReady={contactTags.ready}
+        tagOptions={contactTags.names}
       />
     </div>
   );

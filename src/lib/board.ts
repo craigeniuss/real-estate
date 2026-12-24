@@ -139,3 +139,11 @@ export function isBoardColumnType(value: string): value is BoardColumnType {
 export function normalizeBoardColumnType(value: unknown): BoardColumnType {
   return typeof value === "string" && isBoardColumnType(value) ? value : "text";
 }
+
+export function normalizeContactTag(value: string) {
+  return value.trim().replace(/\s+/g, " ");
+}
+
+export function contactTagKey(value: string) {
+  return normalizeContactTag(value).toLowerCase();
+}

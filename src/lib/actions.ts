@@ -6,7 +6,9 @@ import {
   CONTACT_BOARD_FIELDS,
   CONTACT_RELATIONSHIPS,
   PROPERTY_BOARD_FIELDS,
+  contactTagKey,
   isBoardColumnType,
+  normalizeContactTag,
   isBoardKind,
   normalizeBoardColumnType,
   type BoardColumnType,
@@ -1059,6 +1061,56 @@ export async function setContactRelationships(
     await markContactTouched(supabase, relatedId, user.id);
     revalidateCrm(relatedId);
   }
+  revalidateCrm(contactId);
+}
+
+function isMissingRelation(error: { code?: string; message?: string } | null) {
+  if (!error) return false;
+  const message = error.message ?? "";
+  return (
+    error.code === "42P01" ||
+    error.code === "PGRST205" ||
+    /does not exist|schema cache|could not find the table/i.test(message)
+  );
+}
+
+export async function setContactTags(contactId: string, tags: string[]) {
+  const user = await requireUser();
+  const supabase = await createClient();
+  await ownedContact(supabase, contactId, user.id);
+
+  const unique = new Map<string, string>();
+  for (const raw of tags) {
+    const name = normalizeContactTag(raw);
+    if (!name) continue;
+    if (name.length > 40) throw new Error("Tags must be 40 characters or fewer.");
+    unique.set(contactTagKey(name), name);
+  }
+
+  const { error: deleteError } = await supabase
+    .from("contact_tags")
+    .delete()
+    .eq("contact_id", contactId)
+    .eq("user_id", user.id);
+  if (deleteError) {
+    if (isMissingRelation(deleteError)) {
+      throw new Error("Tags need the new contact tag table. Run the SQL from this change, then refresh.");
+    }
+    throw new Error(deleteError.message);
+  }
+
+  if (unique.size > 0) {
+    const { error } = await supabase.from("contact_tags").insert(
+      [...unique.values()].map((name) => ({
+        contact_id: contactId,
+        user_id: user.id,
+        name,
+      })),
+    );
+    if (error) throw new Error(error.message);
+  }
+
+  await markContactTouched(supabase, contactId, user.id);
   revalidateCrm(contactId);
 }
 

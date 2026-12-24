@@ -9,6 +9,7 @@ import {
   createContactOnBoard,
   setContactProperties,
   setContactRelationships,
+  setContactTags,
   updateBoardColumnValue,
   updateContactBoardNote,
   updateContactField,
@@ -28,6 +29,7 @@ import {
   TextCell,
 } from "@/components/board/inline-editors";
 import { CustomColumnCell } from "@/components/board/custom-column-cell";
+import { ContactTagsCell } from "@/components/contact-tags-cell";
 
 const COLUMN_STORAGE_KEY = "investable.contacts.board.columns";
 
@@ -35,6 +37,7 @@ const DEFAULT_COLUMNS = [
   { key: "name", label: "Contact", width: "board-item-col" },
   { key: "status", label: "Status", width: "w-[11rem]" },
   { key: "notes", label: "Notes", width: "w-[14rem]" },
+  { key: "tags", label: "Tags", width: "w-[14rem]" },
   { key: "properties", label: "Properties", width: "w-[16rem]" },
   { key: "relationships", label: "Relationships", width: "w-[14rem]" },
   { key: "phone", label: "Phone", width: "w-[9.5rem]" },
@@ -128,6 +131,8 @@ export function ContactsBoard({
   customFileUrls = {},
   customColumnsReady = true,
   customColumnTypesReady = true,
+  tagsReady = true,
+  tagOptions = [],
 }: {
   contacts: ContactBoardItem[];
   properties: { id: string; address: string }[];
@@ -139,6 +144,8 @@ export function ContactsBoard({
   customFileUrls?: Record<string, Record<string, string>>;
   customColumnsReady?: boolean;
   customColumnTypesReady?: boolean;
+  tagsReady?: boolean;
+  tagOptions?: string[];
 }) {
   const router = useRouter();
   const today = todayIso();
@@ -221,6 +228,11 @@ export function ContactsBoard({
         <p className="border-b border-[#d0d4e4] bg-white px-3 py-2 text-sm text-[#676879]">
           Column types need the new board column SQL. Existing text columns still work. Run the SQL
           from this change, then refresh.
+        </p>
+      ) : null}
+      {!tagsReady ? (
+        <p className="border-b border-[#d0d4e4] bg-white px-3 py-2 text-sm text-[#676879]">
+          Tags need the new contact tag table. Run the SQL from this change, then refresh.
         </p>
       ) : null}
       <p className="border-b border-[#e6e9ef] px-3 py-2 text-xs text-[#676879]">
@@ -315,6 +327,8 @@ export function ContactsBoard({
                 customFileUrls={customFileUrls}
                 properties={properties}
                 allContacts={allContacts}
+                tagsReady={tagsReady}
+                tagOptions={tagOptions}
                 today={today}
                 tableColumns={tableColumns}
                 onSave={save}
@@ -353,6 +367,8 @@ function ContactGroup({
   customFileUrls,
   properties,
   allContacts,
+  tagsReady,
+  tagOptions,
   today,
   tableColumns,
   onSave,
@@ -372,6 +388,8 @@ function ContactGroup({
   customFileUrls: Record<string, Record<string, string>>;
   properties: { id: string; address: string }[];
   allContacts: { id: string; name: string }[];
+  tagsReady: boolean;
+  tagOptions: string[];
   today: string;
   tableColumns: number;
   onSave: (id: string, field: Parameters<typeof updateContactField>[1], value: string) => Promise<void>;
@@ -401,6 +419,8 @@ function ContactGroup({
               customFileUrls={customFileUrls[contact.id] ?? {}}
               properties={properties}
               allContacts={allContacts}
+              tagsReady={tagsReady}
+              tagOptions={tagOptions}
               today={today}
               color={section.color}
               onSave={onSave}
@@ -428,6 +448,8 @@ function ContactRow({
   customFileUrls,
   properties,
   allContacts,
+  tagsReady,
+  tagOptions,
   today,
   color,
   onSave,
@@ -440,6 +462,8 @@ function ContactRow({
   customFileUrls: Record<string, string>;
   properties: { id: string; address: string }[];
   allContacts: { id: string; name: string }[];
+  tagsReady: boolean;
+  tagOptions: string[];
   today: string;
   color: string;
   onSave: (id: string, field: Parameters<typeof updateContactField>[1], value: string) => Promise<void>;
@@ -500,6 +524,18 @@ function ContactRow({
                 label={`Notes for ${contact.name}`}
                 onSave={async (value) => {
                   await updateContactBoardNote(contact.id, value);
+                  onRefresh();
+                }}
+              />
+            ) : null}
+            {column.key === "tags" ? (
+              <ContactTagsCell
+                label={`Tags for ${contact.name}`}
+                tags={contact.tags}
+                options={tagOptions}
+                ready={tagsReady}
+                onSave={async (tags) => {
+                  await setContactTags(contact.id, tags);
                   onRefresh();
                 }}
               />
