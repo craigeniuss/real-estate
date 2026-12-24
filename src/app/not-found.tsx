@@ -8,7 +8,7 @@ export default function NotFound() {
         That listing may be private, or the link is no longer valid.
       </p>
       <Link href="/" className="mt-6 font-semibold text-accent">
-        Back to Northline
+        Back to Investable
       </Link>
     </main>
   );

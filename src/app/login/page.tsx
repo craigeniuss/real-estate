@@ -17,7 +17,7 @@ export default async function LoginPage({
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-12">
-      <p className="font-serif text-3xl text-primary">Northline</p>
+      <p className="font-serif text-3xl text-primary">Investable</p>
       <h1 className="mt-2 text-2xl font-semibold">Sign in</h1>
       <p className="mt-2 text-muted-foreground">
         Email is the only way into the CRM. We will send a sign-in link.
