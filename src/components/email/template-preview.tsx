@@ -28,7 +28,7 @@ export function TemplatePreview({
 }) {
   const context = defaultMergeContext(properties[0] ?? null);
   return (
-    <div className={viewport === "mobile" ? "mx-auto w-[375px] max-w-full" : "w-full"}>
+    <div className={viewport === "mobile" ? "mx-auto w-full max-w-[375px] min-w-0" : "w-full min-w-0"}>
       <div className="overflow-hidden rounded-xl border border-border bg-white shadow-sm">
         <div className="border-b border-border bg-[#f7f7f7] px-4 py-3">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Subject</p>
@@ -90,8 +90,14 @@ export function TemplatePreview({
                 block.price || (property ? formatCurrency(property.price) : "{{price}}"),
                 merge,
               );
-              const beds = block.beds || (property?.beds != null ? String(property.beds) : "");
-              const baths = block.baths || (property?.baths != null ? String(property.baths) : "");
+              const beds = applyMergeTags(
+                block.beds || (property?.beds != null ? String(property.beds) : ""),
+                merge,
+              );
+              const baths = applyMergeTags(
+                block.baths || (property?.baths != null ? String(property.baths) : ""),
+                merge,
+              );
               return (
                 <article key={block.id} className="overflow-hidden rounded-xl border border-border">
                   {imageUrl ? (

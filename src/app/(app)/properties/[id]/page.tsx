@@ -5,6 +5,7 @@ import { STAGE_LABELS } from "@/lib/constants";
 import { getProperty, listPhotos } from "@/lib/data";
 import { formatDate, upcomingPropertyDeadlines } from "@/lib/utils";
 import { CopyPublicLink } from "@/components/copy-public-link";
+import { MarketListingButton } from "@/components/marketing/market-listing-button";
 import { PropertyForm } from "@/components/property-form";
 import { PropertyPhotos } from "@/components/property-photos";
 import { TopSellingFeatures } from "@/components/top-selling-features";
@@ -51,6 +52,7 @@ export default async function PropertyDetailPage({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <MarketListingButton propertyId={property.id} />
           <CopyPublicLink slug={property.slug} />
           {property.public_visible ? (
             <Button asChild variant="outline">

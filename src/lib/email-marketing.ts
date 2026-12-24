@@ -61,10 +61,22 @@ export type EmailBlock =
   | EmailButtonBlock
   | EmailPropertyBlock;
 
+export const EMAIL_TEMPLATE_CATEGORIES = [
+  "Just Listed",
+  "Just Sold",
+  "Market Update",
+  "Past Client Check-in",
+  "Buyer Alert",
+  "Recruiting",
+] as const;
+
+export type EmailTemplateCategory = (typeof EMAIL_TEMPLATE_CATEGORIES)[number];
+
 export type EmailTemplate = {
   id: string;
   user_id: string;
   name: string;
+  category: EmailTemplateCategory | null;
   subject: string;
   blocks: EmailBlock[];
   created_at: string;
@@ -84,6 +96,8 @@ export type EmailMergeContext = {
   first_name: string;
   address: string;
   price: string;
+  beds: string;
+  baths: string;
 };
 
 export type EmailImportPreviewRow = {
@@ -113,6 +127,8 @@ export const EMAIL_MERGE_TAGS = [
   { tag: "{{first_name}}", label: "First name" },
   { tag: "{{address}}", label: "Address" },
   { tag: "{{price}}", label: "Price" },
+  { tag: "{{beds}}", label: "Beds" },
+  { tag: "{{baths}}", label: "Baths" },
 ] as const;
 
 const HEADER_ALIASES = {
@@ -218,7 +234,9 @@ export function applyMergeTags(text: string, context: EmailMergeContext) {
   return text
     .replaceAll("{{first_name}}", context.first_name)
     .replaceAll("{{address}}", context.address)
-    .replaceAll("{{price}}", context.price);
+    .replaceAll("{{price}}", context.price)
+    .replaceAll("{{beds}}", context.beds)
+    .replaceAll("{{baths}}", context.baths);
 }
 
 export function defaultMergeContext(
@@ -229,7 +247,13 @@ export function defaultMergeContext(
     first_name: subscriberName ? firstNameFrom(subscriberName) : "Alex",
     address: property?.address || "1842 Blake Street, Denver, CO",
     price: property ? formatCurrency(property.price) : "$625,000",
+    beds: property?.beds != null ? String(property.beds) : "3",
+    baths: property?.baths != null ? String(property.baths) : "2",
   };
+}
+
+export function isEmailTemplateCategory(value: string): value is EmailTemplateCategory {
+  return (EMAIL_TEMPLATE_CATEGORIES as readonly string[]).includes(value);
 }
 
 export function propertyOptionFrom(

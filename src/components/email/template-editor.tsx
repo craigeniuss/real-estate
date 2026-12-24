@@ -5,6 +5,7 @@ import { saveEmailTemplate } from "@/lib/email-actions";
 import {
   EMAIL_BLOCK_TYPES,
   EMAIL_MERGE_TAGS,
+  EMAIL_TEMPLATE_CATEGORIES,
   emptyBlock,
   type EmailBlock,
   type EmailBlockType,
@@ -29,11 +30,14 @@ const BLOCK_LABELS: Record<EmailBlockType, string> = {
 export function TemplateEditor({
   template,
   properties,
+  showCategory = false,
 }: {
   template: EmailTemplate;
   properties: EmailPropertyOption[];
+  showCategory?: boolean;
 }) {
   const [name, setName] = useState(template.name);
+  const [category, setCategory] = useState(template.category ?? "Just Listed");
   const [subject, setSubject] = useState(template.subject);
   const [blocks, setBlocks] = useState<EmailBlock[]>(template.blocks);
   const [viewport, setViewport] = useState<"desktop" | "mobile">("desktop");
@@ -66,7 +70,13 @@ export function TemplateEditor({
     setError(null);
     setMessage(null);
     try {
-      await saveEmailTemplate({ id: template.id, name, subject, blocks });
+      await saveEmailTemplate({
+        id: template.id,
+        name,
+        subject,
+        blocks,
+        category: showCategory ? category : undefined,
+      });
       setMessage("Template saved.");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not save the template.");
@@ -76,7 +86,7 @@ export function TemplateEditor({
   }
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <div className="grid gap-5">
         <div className="grid gap-3 md:grid-cols-2">
           <label className="grid gap-1.5 text-sm font-semibold">
@@ -91,6 +101,21 @@ export function TemplateEditor({
               placeholder="Hi {{first_name}}, a new listing"
             />
           </label>
+          {showCategory ? (
+            <label className="grid gap-1.5 text-sm font-semibold md:col-span-2">
+              Category
+              <Select
+                value={category}
+                onChange={(event) => setCategory(event.target.value as typeof category)}
+              >
+                {EMAIL_TEMPLATE_CATEGORIES.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </Select>
+            </label>
+          ) : null}
         </div>
 
         <div className="flex flex-wrap gap-2">
