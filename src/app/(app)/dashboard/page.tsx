@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { PROPERTY_STAGES, STAGE_LABELS } from "@/lib/constants";
 import { runDueAutomations } from "@/lib/automations";
+import { TRANSACTION_STAGE_LABELS } from "@/lib/transactions";
 import { listContacts, listNotifications, listProperties, listRecentPageViews } from "@/lib/data";
+import { listTransactionDeadlines, listTransactions } from "@/lib/transaction-data";
 import { EmptyState } from "@/components/empty-state";
 import { formatCurrency, formatDate, todayIso } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -9,12 +11,16 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default async function DashboardPage() {
   await runDueAutomations().catch(() => null);
-  const [contacts, properties, notifications, views] = await Promise.all([
+  const [contacts, properties, notifications, views, transactions, transactionDeadlines] = await Promise.all([
     listContacts(),
     listProperties(),
     listNotifications(),
     listRecentPageViews(),
+    listTransactions(),
+    listTransactionDeadlines(),
   ]);
+  const missedTransactionDeadlines = transactionDeadlines.filter((item) => item.overdue);
+  const activeTransactions = transactions.items.filter((item) => item.stage !== "closed");
   const today = todayIso();
   const followUps = contacts
     .filter((contact) => contact.follow_up_date && contact.follow_up_date <= addDays(today, 7))
@@ -195,6 +201,64 @@ export default async function DashboardPage() {
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <CardTitle>Active transactions</CardTitle>
+            <Link href="/transactions" className="text-sm font-semibold text-primary">
+              Open transaction manager
+            </Link>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {transactions.ready
+              ? `${activeTransactions.length} active · ${missedTransactionDeadlines.length} missed deadlines`
+              : "Run the transactions SQL to track deals here."}
+          </p>
+        </CardHeader>
+        <CardContent className="grid gap-2">
+          {!transactions.ready ? (
+            <EmptyState
+              title="Transactions not set up"
+              detail="Missed deal deadlines appear here after the transactions SQL is applied."
+            />
+          ) : missedTransactionDeadlines.length === 0 && activeTransactions.length === 0 ? (
+            <EmptyState
+              title="No active transactions"
+              detail="Create a transaction from a contact or listing."
+            />
+          ) : (
+            <>
+              {missedTransactionDeadlines.slice(0, 5).map((item) => (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  className="flex flex-col rounded-md border border-foreground bg-muted px-3 py-2 hover:bg-card sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div>
+                    <p className="font-semibold">{item.title}</p>
+                    <p className="text-sm text-muted-foreground">{item.label} · missed</p>
+                  </div>
+                  <span className="text-sm font-semibold">{formatDate(item.date)}</span>
+                </Link>
+              ))}
+              {activeTransactions.slice(0, 5).map((item) => (
+                <Link
+                  key={item.id}
+                  href={`/transactions/${item.id}`}
+                  className="flex flex-col rounded-md border border-border px-3 py-2 hover:bg-muted sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div>
+                    <p className="font-semibold">{item.title}</p>
+                    <p className="text-sm text-muted-foreground">{TRANSACTION_STAGE_LABELS[item.stage]}</p>
+                  </div>
+                  <span className="text-sm font-semibold">{formatDate(item.next_deadline)}</span>
+                </Link>
+              ))}
+            </>
+          )}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
