@@ -10,7 +10,7 @@ export function BoardCell({
   sticky = false,
   itemCol,
 }: {
-  children: ReactNode;
+  children?: ReactNode;
   className?: string;
   sticky?: boolean;
   itemCol?: boolean;
@@ -449,6 +449,90 @@ export function AddItemRow({
       </td>
       <td colSpan={colSpan - 1} className="border-b border-[#e6e9ef] bg-white" />
     </tr>
+  );
+}
+
+export function AddColumnHeader({
+  ready = true,
+  onAdd,
+}: {
+  ready?: boolean;
+  onAdd: (name: string) => Promise<void>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (open) inputRef.current?.focus();
+  }, [open]);
+
+  async function submit() {
+    const next = name.trim();
+    if (!next || pending) return;
+    setPending(true);
+    setError(null);
+    try {
+      await onAdd(next);
+      setName("");
+      setOpen(false);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not add that column.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <th className="h-9 w-[10rem] border-b border-r-0 border-[#e6e9ef] px-2 font-semibold">
+      {open ? (
+        <form
+          className="flex items-center gap-1"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submit();
+          }}
+        >
+          <input
+            ref={inputRef}
+            value={name}
+            disabled={pending}
+            maxLength={40}
+            onChange={(event) => setName(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                setName("");
+                setError(null);
+                setOpen(false);
+              }
+            }}
+            placeholder="Column name"
+            aria-label="New column name"
+            className="h-7 min-w-0 flex-1 rounded border border-[#d0d4e4] bg-white px-1 text-xs font-normal normal-case tracking-normal text-[#323338] outline-none"
+          />
+          <button
+            type="submit"
+            disabled={pending || !name.trim()}
+            className="rounded px-1 text-[10px] text-[#323338] hover:bg-[#e6e9ef] disabled:text-[#c5c7d0]"
+          >
+            Add
+          </button>
+        </form>
+      ) : (
+        <button
+          type="button"
+          disabled={!ready}
+          onClick={() => setOpen(true)}
+          className="inline-flex h-7 items-center rounded px-1 text-xs font-semibold uppercase tracking-wide text-[#676879] hover:bg-[#e6e9ef] disabled:text-[#c5c7d0]"
+          aria-label="Add column"
+        >
+          + Add column
+        </button>
+      )}
+      {error ? <p className="mt-1 text-[10px] font-normal normal-case tracking-normal text-[#e2445c]">{error}</p> : null}
+    </th>
   );
 }
 

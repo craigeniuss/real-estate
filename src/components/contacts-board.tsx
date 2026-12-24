@@ -5,17 +5,20 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { ExternalLink, GripVertical } from "lucide-react";
 import {
+  createBoardColumn,
   createContactOnBoard,
   setContactProperties,
   setContactRelationships,
+  updateBoardColumnValue,
   updateContactBoardNote,
   updateContactField,
 } from "@/lib/actions";
-import { contactStatusColor } from "@/lib/board";
+import { contactStatusColor, customColumnKey } from "@/lib/board";
 import { CONTACT_STATUSES, type ContactStatus } from "@/lib/constants";
-import type { ContactBoardItem } from "@/lib/types";
+import type { BoardCustomColumn, ContactBoardItem } from "@/lib/types";
 import { formatDate, todayIso } from "@/lib/utils";
 import {
+  AddColumnHeader,
   AddItemRow,
   BoardCell,
   GroupHeaderRow,
@@ -41,32 +44,45 @@ const DEFAULT_COLUMNS = [
   { key: "email_2", label: "Email 2", width: "w-[12rem]" },
 ] as const;
 
-type ColumnKey = (typeof DEFAULT_COLUMNS)[number]["key"];
-type Column = (typeof DEFAULT_COLUMNS)[number];
+type ColumnKey = (typeof DEFAULT_COLUMNS)[number]["key"] | `custom:${string}`;
+type Column = {
+  key: ColumnKey;
+  label: string;
+  width: string;
+  customId?: string;
+};
 
-function isColumnKey(value: string): value is ColumnKey {
-  return DEFAULT_COLUMNS.some((column) => column.key === value);
+function allColumns(customColumns: BoardCustomColumn[]): Column[] {
+  return [
+    ...DEFAULT_COLUMNS,
+    ...customColumns.map((column) => ({
+      key: customColumnKey(column.id) as ColumnKey,
+      label: column.name,
+      width: "w-[10rem]",
+      customId: column.id,
+    })),
+  ];
 }
 
-function columnsFromOrder(order: string[]): Column[] {
-  const seen = new Set<ColumnKey>();
+function columnsFromOrder(order: string[], customColumns: BoardCustomColumn[]): Column[] {
+  const available = allColumns(customColumns);
+  const seen = new Set<string>();
   const next: Column[] = [];
   for (const key of order) {
-    if (!isColumnKey(key) || seen.has(key)) continue;
-    const column = DEFAULT_COLUMNS.find((item) => item.key === key);
-    if (!column) continue;
+    const column = available.find((item) => item.key === key);
+    if (!column || seen.has(key)) continue;
     seen.add(key);
     next.push(column);
   }
-  for (const column of DEFAULT_COLUMNS) {
+  for (const column of available) {
     if (!seen.has(column.key)) next.push(column);
   }
   return next;
 }
 
-const DEFAULT_COLUMN_ORDER = DEFAULT_COLUMNS.map((column) => column.key).join(",");
+const DEFAULT_COLUMN_ORDER = JSON.stringify(DEFAULT_COLUMNS.map((column) => column.key));
 let cachedColumnOrder = DEFAULT_COLUMN_ORDER;
-let cachedColumns: Column[] = [...DEFAULT_COLUMNS];
+let cachedColumnKeys: string[] = DEFAULT_COLUMNS.map((column) => column.key);
 
 function subscribeColumnOrder(onStoreChange: () => void) {
   window.addEventListener("storage", onStoreChange);
@@ -83,19 +99,19 @@ function getColumnOrderSnapshot() {
     cachedColumnOrder = stored;
     try {
       const parsed = JSON.parse(stored) as unknown;
-      cachedColumns =
+      cachedColumnKeys =
         Array.isArray(parsed) && parsed.every((item) => typeof item === "string")
-          ? columnsFromOrder(parsed)
-          : [...DEFAULT_COLUMNS];
+          ? parsed
+          : DEFAULT_COLUMNS.map((column) => column.key);
     } catch {
-      cachedColumns = [...DEFAULT_COLUMNS];
+      cachedColumnKeys = DEFAULT_COLUMNS.map((column) => column.key);
     }
   }
-  return cachedColumns;
+  return cachedColumnKeys;
 }
 
 function getServerColumnOrderSnapshot() {
-  return cachedColumns;
+  return cachedColumnKeys;
 }
 
 export function ContactsBoard({
@@ -104,20 +120,31 @@ export function ContactsBoard({
   allContacts,
   hideEmptyGroups = false,
   linksReady = true,
+  customColumns = [],
+  customValues = {},
+  customColumnsReady = true,
 }: {
   contacts: ContactBoardItem[];
   properties: { id: string; address: string }[];
   allContacts: { id: string; name: string }[];
   hideEmptyGroups?: boolean;
   linksReady?: boolean;
+  customColumns?: BoardCustomColumn[];
+  customValues?: Record<string, Record<string, string>>;
+  customColumnsReady?: boolean;
 }) {
   const router = useRouter();
   const today = todayIso();
-  const columns = useSyncExternalStore(
+  const storedOrder = useSyncExternalStore(
     subscribeColumnOrder,
     getColumnOrderSnapshot,
     getServerColumnOrderSnapshot,
   );
+  const columns = useMemo(
+    () => columnsFromOrder(storedOrder, customColumns),
+    [storedOrder, customColumns],
+  );
+  const tableColumns = columns.length + 1;
   const [dragKey, setDragKey] = useState<ColumnKey | null>(null);
 
   function persist(next: Column[]) {
@@ -128,7 +155,7 @@ export function ContactsBoard({
     window.dispatchEvent(new Event("investable-contacts-columns"));
   }
 
-  function moveColumn(from: ColumnKey, to: ColumnKey) {
+  function moveColumn(from: string, to: string) {
     if (from === to) return;
     const next = [...columns];
     const fromIndex = next.findIndex((column) => column.key === from);
@@ -178,6 +205,11 @@ export function ContactsBoard({
           change, then refresh.
         </p>
       ) : null}
+      {!customColumnsReady ? (
+        <p className="border-b border-[#d0d4e4] bg-white px-3 py-2 text-sm text-[#676879]">
+          Extra columns need the new board column tables. Run the SQL from this change, then refresh.
+        </p>
+      ) : null}
       <p className="border-b border-[#e6e9ef] px-3 py-2 text-xs text-[#676879]">
         Drag a column header to change the board order.
       </p>
@@ -187,6 +219,7 @@ export function ContactsBoard({
             {columns.map((column) => (
               <col key={column.key} className={column.width} />
             ))}
+            <col className="w-[10rem]" />
           </colgroup>
           <thead>
             <tr className="bg-[#f6f7fb] text-xs font-semibold uppercase tracking-wide text-[#676879]">
@@ -239,6 +272,22 @@ export function ContactsBoard({
                   </span>
                 </th>
               ))}
+              <AddColumnHeader
+                ready={customColumnsReady}
+                onAdd={async (name) => {
+                  const created = await createBoardColumn("contacts", name);
+                  persist([
+                    ...columns,
+                    {
+                      key: customColumnKey(created.id) as ColumnKey,
+                      label: created.name,
+                      width: "w-[10rem]",
+                      customId: created.id,
+                    },
+                  ]);
+                  router.refresh();
+                }}
+              />
             </tr>
           </thead>
           <tbody>
@@ -247,10 +296,16 @@ export function ContactsBoard({
                 key={section.id}
                 section={section}
                 columns={columns}
+                customValues={customValues}
                 properties={properties}
                 allContacts={allContacts}
                 today={today}
+                tableColumns={tableColumns}
                 onSave={save}
+                onCustomSave={async (contactId, columnId, value) => {
+                  await updateBoardColumnValue("contacts", columnId, contactId, value);
+                  router.refresh();
+                }}
                 onRefresh={() => router.refresh()}
                 onAdd={
                   section.kind === "status"
@@ -278,10 +333,13 @@ export function ContactsBoard({
 function ContactGroup({
   section,
   columns,
+  customValues,
   properties,
   allContacts,
   today,
+  tableColumns,
   onSave,
+  onCustomSave,
   onRefresh,
   onAdd,
 }: {
@@ -293,10 +351,13 @@ function ContactGroup({
     items: ContactBoardItem[];
   };
   columns: Column[];
+  customValues: Record<string, Record<string, string>>;
   properties: { id: string; address: string }[];
   allContacts: { id: string; name: string }[];
   today: string;
+  tableColumns: number;
   onSave: (id: string, field: Parameters<typeof updateContactField>[1], value: string) => Promise<void>;
+  onCustomSave: (contactId: string, columnId: string, value: string) => Promise<void>;
   onRefresh: () => void;
   onAdd?: (name: string) => Promise<void>;
 }) {
@@ -305,7 +366,7 @@ function ContactGroup({
   return (
     <>
       <GroupHeaderRow
-        colSpan={columns.length}
+        colSpan={tableColumns}
         color={section.color}
         open={open}
         name={section.name}
@@ -318,18 +379,20 @@ function ContactGroup({
               key={`${section.id}-${contact.id}`}
               contact={contact}
               columns={columns}
+              customValues={customValues[contact.id] ?? {}}
               properties={properties}
               allContacts={allContacts}
               today={today}
               color={section.color}
               onSave={onSave}
+              onCustomSave={onCustomSave}
               onRefresh={onRefresh}
             />
           ))
         : null}
       {open && onAdd ? (
         <AddItemRow
-          colSpan={columns.length}
+          colSpan={tableColumns}
           placeholder="+ Add contact"
           accent={section.color}
           onAdd={onAdd}
@@ -342,20 +405,24 @@ function ContactGroup({
 function ContactRow({
   contact,
   columns,
+  customValues,
   properties,
   allContacts,
   today,
   color,
   onSave,
+  onCustomSave,
   onRefresh,
 }: {
   contact: ContactBoardItem;
   columns: Column[];
+  customValues: Record<string, string>;
   properties: { id: string; address: string }[];
   allContacts: { id: string; name: string }[];
   today: string;
   color: string;
   onSave: (id: string, field: Parameters<typeof updateContactField>[1], value: string) => Promise<void>;
+  onCustomSave: (contactId: string, columnId: string, value: string) => Promise<void>;
   onRefresh: () => void;
 }) {
   const overdue = Boolean(contact.follow_up_date && contact.follow_up_date < today);
@@ -508,9 +575,17 @@ function ContactRow({
                 onSave={(value) => onSave(contact.id, "email_2", value)}
               />
             ) : null}
+            {column.customId ? (
+              <TextCell
+                value={customValues[column.customId] ?? ""}
+                label={`${column.label} for ${contact.name}`}
+                onSave={(value) => onCustomSave(contact.id, column.customId as string, value)}
+              />
+            ) : null}
           </BoardCell>
         );
       })}
+      <BoardCell className="bg-white" />
     </tr>
   );
 }

@@ -4,16 +4,23 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { ExternalLink } from "lucide-react";
-import { createPropertyOnBoard, updatePropertyField } from "@/lib/actions";
+import { createBoardColumn, createPropertyOnBoard, updateBoardColumnValue, updatePropertyField } from "@/lib/actions";
 import {
   PUBLIC_LISTING_COLORS,
   propertyStageColor,
   type PhotoSummary,
 } from "@/lib/board";
 import { PROPERTY_STAGES, STAGE_LABELS } from "@/lib/constants";
-import type { Property, PropertyStage } from "@/lib/types";
+import type { BoardCustomColumn, Property, PropertyStage } from "@/lib/types";
 import { formatCurrency, formatDate, upcomingPropertyDeadlines } from "@/lib/utils";
-import { AddItemRow, BoardCell, GroupHeaderRow, StatusCell, TextCell } from "@/components/board/inline-editors";
+import {
+  AddColumnHeader,
+  AddItemRow,
+  BoardCell,
+  GroupHeaderRow,
+  StatusCell,
+  TextCell,
+} from "@/components/board/inline-editors";
 
 const COLUMNS = [
   { key: "address", label: "Property", width: "board-item-col" },
@@ -33,12 +40,19 @@ export function PropertiesBoard({
   properties,
   photos,
   hideEmptyGroups = false,
+  customColumns = [],
+  customValues = {},
+  customColumnsReady = true,
 }: {
   properties: Property[];
   photos: Record<string, PhotoSummary>;
   hideEmptyGroups?: boolean;
+  customColumns?: BoardCustomColumn[];
+  customValues?: Record<string, Record<string, string>>;
+  customColumnsReady?: boolean;
 }) {
   const router = useRouter();
+  const tableColumns = COLUMNS.length + customColumns.length + 1;
   const sections = useMemo(() => {
     return PROPERTY_STAGES.map((stage) => ({
       id: stage,
@@ -55,25 +69,49 @@ export function PropertiesBoard({
 
   return (
     <div data-board className="overflow-hidden rounded-lg border border-[#d0d4e4] bg-[#f6f7fb]">
+      {!customColumnsReady ? (
+        <p className="border-b border-[#d0d4e4] bg-white px-3 py-2 text-sm text-[#676879]">
+          Extra columns need the new board column tables. Run the SQL from this change, then refresh.
+        </p>
+      ) : null}
       <div className="overflow-x-auto">
         <table className="w-max min-w-full table-fixed border-collapse text-left">
           <colgroup>
             {COLUMNS.map((column) => (
               <col key={column.key} className={column.width} />
             ))}
+            {customColumns.map((column) => (
+              <col key={column.id} className="w-[10rem]" />
+            ))}
+            <col className="w-[10rem]" />
           </colgroup>
           <thead>
             <tr className="bg-[#f6f7fb] text-xs font-semibold uppercase tracking-wide text-[#676879]">
               {COLUMNS.map((column, index) => (
                 <th
                   key={column.key}
-                  className={`h-9 border-b border-r border-[#e6e9ef] px-2 font-semibold last:border-r-0 ${column.width} ${
+                  className={`h-9 border-b border-r border-[#e6e9ef] px-2 font-semibold ${column.width} ${
                     index === 0 ? "board-item-col sticky left-0 z-20 bg-[#f6f7fb] shadow-[1px_0_0_#e6e9ef]" : ""
                   }`}
                 >
                   {column.label}
                 </th>
               ))}
+              {customColumns.map((column) => (
+                <th
+                  key={column.id}
+                  className="h-9 w-[10rem] border-b border-r border-[#e6e9ef] px-2 font-semibold"
+                >
+                  {column.name}
+                </th>
+              ))}
+              <AddColumnHeader
+                ready={customColumnsReady}
+                onAdd={async (name) => {
+                  await createBoardColumn("properties", name);
+                  router.refresh();
+                }}
+              />
             </tr>
           </thead>
           <tbody>
@@ -82,7 +120,14 @@ export function PropertiesBoard({
                 key={section.id}
                 section={section}
                 photos={photos}
+                customColumns={customColumns}
+                customValues={customValues}
+                tableColumns={tableColumns}
                 onSave={save}
+                onCustomSave={async (propertyId, columnId, value) => {
+                  await updateBoardColumnValue("properties", columnId, propertyId, value);
+                  router.refresh();
+                }}
                 onAdd={async (address) => {
                   await createPropertyOnBoard({ address, stage: section.id });
                   router.refresh();
@@ -102,12 +147,20 @@ export function PropertiesBoard({
 function PropertyGroup({
   section,
   photos,
+  customColumns,
+  customValues,
+  tableColumns,
   onSave,
+  onCustomSave,
   onAdd,
 }: {
   section: { id: PropertyStage; name: string; color: string; items: Property[] };
   photos: Record<string, PhotoSummary>;
+  customColumns: BoardCustomColumn[];
+  customValues: Record<string, Record<string, string>>;
+  tableColumns: number;
   onSave: (id: string, field: Parameters<typeof updatePropertyField>[1], value: string) => Promise<void>;
+  onCustomSave: (propertyId: string, columnId: string, value: string) => Promise<void>;
   onAdd: (address: string) => Promise<void>;
 }) {
   const [open, setOpen] = useState(section.items.length > 0);
@@ -115,7 +168,7 @@ function PropertyGroup({
   return (
     <>
       <GroupHeaderRow
-        colSpan={COLUMNS.length}
+        colSpan={tableColumns}
         color={section.color}
         open={open}
         name={section.name}
@@ -127,6 +180,7 @@ function PropertyGroup({
             const summary = photos[property.id] ?? { count: 0, heroUrl: null };
             const deadlines = upcomingPropertyDeadlines(property);
             const overdue = deadlines.some((deadline) => deadline.overdue);
+            const rowValues = customValues[property.id] ?? {};
             return (
               <tr key={property.id} className="group hover:bg-[#f5f6f8]">
                 <BoardCell sticky className="group-hover:bg-[#f5f6f8]">
@@ -261,13 +315,23 @@ function PropertyGroup({
                     onSave={(value) => onSave(property.id, "due_diligence_deadline", value)}
                   />
                 </BoardCell>
+                {customColumns.map((column) => (
+                  <BoardCell key={column.id} className="w-[10rem]">
+                    <TextCell
+                      value={rowValues[column.id] ?? ""}
+                      label={`${column.name} for ${property.address}`}
+                      onSave={(value) => onCustomSave(property.id, column.id, value)}
+                    />
+                  </BoardCell>
+                ))}
+                <BoardCell className="bg-white" />
               </tr>
             );
           })
         : null}
       {open ? (
         <AddItemRow
-          colSpan={COLUMNS.length}
+          colSpan={tableColumns}
           placeholder="+ Add property"
           accent={section.color}
           onAdd={onAdd}

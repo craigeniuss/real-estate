@@ -6,6 +6,8 @@ import {
   CONTACT_BOARD_FIELDS,
   CONTACT_RELATIONSHIPS,
   PROPERTY_BOARD_FIELDS,
+  isBoardKind,
+  type BoardKind,
   type ContactBoardField,
   type PropertyBoardField,
 } from "@/lib/board";
@@ -1150,4 +1152,113 @@ export async function createPropertyOnBoard(input: { address: string; stage: Pro
   if (error) throw new Error(error.message);
   revalidateProperty(data.id, slug);
   return { id: data.id as string };
+}
+
+function revalidateBoard(board: BoardKind) {
+  revalidatePath(board === "contacts" ? "/contacts" : "/properties");
+}
+
+function normalizeColumnName(value: string) {
+  const name = value.trim().replace(/\s+/g, " ");
+  if (!name) throw new Error("Column name is required.");
+  if (name.length > 40) throw new Error("Column names must be 40 characters or fewer.");
+  return name;
+}
+
+export async function createBoardColumn(board: BoardKind, name: string) {
+  const user = await requireUser();
+  if (!isBoardKind(board)) throw new Error("That board cannot have extra columns.");
+  const columnName = normalizeColumnName(name);
+  const supabase = await createClient();
+  const { data: existing, error: existingError } = await supabase
+    .from("board_columns")
+    .select("id, name, position")
+    .eq("user_id", user.id)
+    .eq("board", board);
+  if (existingError) {
+    if (
+      existingError.code === "42P01" ||
+      existingError.code === "PGRST205" ||
+      /does not exist|schema cache|could not find the table/i.test(existingError.message)
+    ) {
+      throw new Error("Extra columns need the new board column tables. Run the SQL from this change, then refresh.");
+    }
+    throw new Error(existingError.message);
+  }
+  if ((existing ?? []).some((column) => String(column.name).toLowerCase() === columnName.toLowerCase())) {
+    throw new Error(`A column named ${columnName} already exists on this board.`);
+  }
+  const nextPosition =
+    (existing ?? []).reduce((max, column) => Math.max(max, Number(column.position ?? 0)), -1) + 1;
+  const { data, error } = await supabase
+    .from("board_columns")
+    .insert({
+      user_id: user.id,
+      board,
+      name: columnName,
+      position: nextPosition,
+    })
+    .select("id, name, position")
+    .single();
+  if (error) {
+    if (error.code === "23505") {
+      throw new Error(`A column named ${columnName} already exists on this board.`);
+    }
+    throw new Error(error.message);
+  }
+  revalidateBoard(board);
+  return {
+    id: data.id as string,
+    name: data.name as string,
+    position: Number(data.position ?? nextPosition),
+  };
+}
+
+export async function updateBoardColumnValue(
+  board: BoardKind,
+  columnId: string,
+  rowId: string,
+  value: string,
+) {
+  const user = await requireUser();
+  if (!isBoardKind(board)) throw new Error("That board cannot have extra columns.");
+  const supabase = await createClient();
+  const { data: column } = await supabase
+    .from("board_columns")
+    .select("id, board")
+    .eq("id", columnId)
+    .eq("user_id", user.id)
+    .eq("board", board)
+    .maybeSingle();
+  if (!column) throw new Error("Column not found.");
+
+  if (board === "contacts") {
+    await ownedContact(supabase, rowId, user.id);
+  } else {
+    await ownedPropertyId(supabase, rowId, user.id);
+  }
+
+  const text = value.trim();
+  if (!text) {
+    const { error } = await supabase
+      .from("board_column_values")
+      .delete()
+      .eq("column_id", columnId)
+      .eq("row_id", rowId)
+      .eq("user_id", user.id);
+    if (error) throw new Error(error.message);
+  } else {
+    const { error } = await supabase.from("board_column_values").upsert(
+      {
+        column_id: columnId,
+        row_id: rowId,
+        user_id: user.id,
+        value: text,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "column_id,row_id" },
+    );
+    if (error) throw new Error(error.message);
+  }
+  revalidateBoard(board);
 }

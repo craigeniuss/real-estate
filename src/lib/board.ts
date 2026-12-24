@@ -89,3 +89,19 @@ export const PROPERTY_BOARD_FIELDS = [
 ] as const;
 
 export type PropertyBoardField = (typeof PROPERTY_BOARD_FIELDS)[number];
+
+export const BOARD_KINDS = ["contacts", "properties"] as const;
+
+export type BoardKind = (typeof BOARD_KINDS)[number];
+
+export function isBoardKind(value: string): value is BoardKind {
+  return (BOARD_KINDS as readonly string[]).includes(value);
+}
+
+export function customColumnKey(id: string) {
+  return `custom:${id}`;
+}
+
+export function customColumnId(key: string) {
+  return key.startsWith("custom:") ? key.slice("custom:".length) : null;
+}

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PROPERTY_STAGES, STAGE_LABELS } from "@/lib/constants";
-import { listPhotoSummaries, listProperties } from "@/lib/data";
+import { listBoardCustomColumns, listPhotoSummaries, listProperties } from "@/lib/data";
 import type { Property } from "@/lib/types";
 import { PropertiesBoard } from "@/components/properties-board";
 import { PropertyPhotoDropzone } from "@/components/property-photo-dropzone";
@@ -14,9 +14,10 @@ export default async function PropertiesPage({
 }) {
   const params = await searchParams;
   const showArchived = params.archived === "1";
-  const [properties, photos] = await Promise.all([
+  const [properties, photos, customColumns] = await Promise.all([
     listProperties({ archived: showArchived }),
     listPhotoSummaries(),
+    listBoardCustomColumns("properties"),
   ]);
   const stageFilter = PROPERTY_STAGES.includes(params.stage as Property["stage"])
     ? params.stage
@@ -68,6 +69,9 @@ export default async function PropertiesPage({
         properties={filtered}
         photos={photos}
         hideEmptyGroups={Boolean(stageFilter)}
+        customColumns={customColumns.columns}
+        customValues={customColumns.values}
+        customColumnsReady={customColumns.ready}
       />
 
       <div className="rounded-lg border border-[#d0d4e4] bg-white p-4">
