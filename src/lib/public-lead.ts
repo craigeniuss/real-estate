@@ -33,7 +33,7 @@ export async function submitPublicLead(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc("submit_property_lead", {
+  const { data, error } = await supabase.rpc("submit_property_lead", {
     p_slug: slug,
     p_name: name,
     p_phone: phone,
@@ -44,6 +44,15 @@ export async function submitPublicLead(
 
   if (error) {
     return { ok: false, message: error.message };
+  }
+
+  const contactId =
+    data && typeof data === "object" && "contact_id" in data
+      ? String((data as { contact_id?: string }).contact_id ?? "")
+      : "";
+  if (contactId) {
+    const { runWebsiteLeadReply } = await import("@/lib/automations");
+    await runWebsiteLeadReply(slug, contactId);
   }
 
   const listing = await getPublicListing(slug);
@@ -63,6 +72,7 @@ export async function submitPublicLead(
   revalidatePath("/contacts");
   revalidatePath("/dashboard");
   revalidatePath("/notifications");
+  revalidatePath("/automations");
   return {
     ok: true,
     message:
