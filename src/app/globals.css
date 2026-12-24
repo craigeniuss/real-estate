@@ -129,3 +129,25 @@ h3 {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
+
+[data-board] {
+  color: #323338;
+}
+
+[data-board] input[type="date"]::-webkit-calendar-picker-indicator {
+  opacity: 0.7;
+}
+
+[data-board] .board-item-col {
+  width: 10.75rem;
+  min-width: 10.75rem;
+  max-width: 10.75rem;
+}
+
+@media (min-width: 768px) {
+  [data-board] .board-item-col {
+    width: 16.5rem;
+    min-width: 16.5rem;
+    max-width: 16.5rem;
+  }
+}

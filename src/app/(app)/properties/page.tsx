@@ -1,54 +1,36 @@
 import Link from "next/link";
 import { PROPERTY_STAGES, STAGE_LABELS } from "@/lib/constants";
-import { listProperties } from "@/lib/data";
+import { listPhotoSummaries, listProperties } from "@/lib/data";
 import type { Property } from "@/lib/types";
-import {
-  cn,
-  formatCurrency,
-  formatDate,
-  upcomingPropertyDeadlines,
-} from "@/lib/utils";
-import { EmptyState } from "@/components/empty-state";
+import { PropertiesBoard } from "@/components/properties-board";
 import { PropertyPhotoDropzone } from "@/components/property-photo-dropzone";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
-
-function stageIndex(stage: Property["stage"]) {
-  return PROPERTY_STAGES.indexOf(stage);
-}
 
 export default async function PropertiesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ stage?: string; sort?: string; archived?: string }>;
+  searchParams: Promise<{ stage?: string; archived?: string }>;
 }) {
   const params = await searchParams;
   const showArchived = params.archived === "1";
-  const properties = await listProperties({ archived: showArchived });
+  const [properties, photos] = await Promise.all([
+    listProperties({ archived: showArchived }),
+    listPhotoSummaries(),
+  ]);
   const stageFilter = PROPERTY_STAGES.includes(params.stage as Property["stage"])
     ? params.stage
     : "";
-  const sort = params.sort === "stage-desc" ? "stage-desc" : params.sort === "stage" ? "stage" : "updated";
-
-  const filtered = properties
-    .filter((property) => !stageFilter || property.stage === stageFilter)
-    .slice()
-    .sort((a, b) => {
-      if (sort === "stage" || sort === "stage-desc") {
-        const delta = stageIndex(a.stage) - stageIndex(b.stage);
-        if (delta !== 0) return sort === "stage" ? delta : -delta;
-      }
-      return b.updated_at.localeCompare(a.updated_at);
-    });
+  const filtered = properties.filter((property) => !stageFilter || property.stage === stageFilter);
 
   return (
-    <div className="grid gap-6">
+    <div className="grid gap-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-serif text-3xl text-primary">Properties</h1>
-          <p className="text-muted-foreground">Stages, deadlines, photos, and public pages.</p>
+          <p className="text-muted-foreground">
+            Board view of stages, listing facts, photos, and public pages.
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline">
@@ -62,121 +44,43 @@ export default async function PropertiesPage({
         </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Upload property photos</CardTitle>
-          <p className="text-sm text-muted-foreground">
-            Drag and drop images onto a property. Uploads use the existing property photo storage.
-          </p>
-        </CardHeader>
-        <CardContent>
-          <PropertyPhotoDropzone
-            properties={filtered.map((property) => ({
-              id: property.id,
-              address: property.address,
-            }))}
-          />
-        </CardContent>
-      </Card>
+      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#d0d4e4] bg-white px-3 py-2">
+        <span className="rounded-md bg-primary px-3 py-1 text-sm font-semibold text-primary-foreground">
+          Main table
+        </span>
+        <form className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+          {showArchived ? <input type="hidden" name="archived" value="1" /> : null}
+          <Select name="stage" defaultValue={stageFilter} className="h-9" aria-label="Filter by stage">
+            <option value="">All stages</option>
+            {PROPERTY_STAGES.map((stage) => (
+              <option key={stage} value={stage}>
+                {STAGE_LABELS[stage]}
+              </option>
+            ))}
+          </Select>
+          <Button type="submit" variant="outline" size="sm">
+            Filter
+          </Button>
+        </form>
+      </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Filter and sort</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
-            <Select name="stage" defaultValue={stageFilter} aria-label="Filter by stage">
-              <option value="">All stages</option>
-              {PROPERTY_STAGES.map((stage) => (
-                <option key={stage} value={stage}>
-                  {STAGE_LABELS[stage]}
-                </option>
-              ))}
-            </Select>
-            <Select name="sort" defaultValue={sort} aria-label="Sort properties">
-              <option value="updated">Recently updated</option>
-              <option value="stage">Stage, pipeline order</option>
-              <option value="stage-desc">Stage, reverse order</option>
-            </Select>
-            <Button type="submit" variant="outline">
-              Apply
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+      <PropertiesBoard
+        properties={filtered}
+        photos={photos}
+        hideEmptyGroups={Boolean(stageFilter)}
+      />
 
-      <div className="grid gap-3">
-        {filtered.map((property) => {
-          const deadlines = upcomingPropertyDeadlines(property);
-          const overdue = deadlines.some((deadline) => deadline.overdue);
-          return (
-            <Link
-              key={property.id}
-              href={`/properties/${property.id}`}
-              className={cn(
-                "rounded-xl border p-4 hover:bg-muted",
-                deadlines.length === 0 && "border-border bg-card",
-                deadlines.length > 0 && !overdue && "border-foreground bg-muted",
-                overdue && "border-foreground bg-foreground/10",
-              )}
-            >
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                <div>
-                  <p className="text-lg font-semibold">{property.address}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {formatCurrency(property.price)} · {property.beds ?? "—"} bd ·{" "}
-                    {property.baths ?? "—"} ba · {property.square_feet ?? "—"} sq ft
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <Badge className="border-border bg-muted text-foreground">
-                    {STAGE_LABELS[property.stage]}
-                  </Badge>
-                  {property.archived_at ? (
-                    <Badge className="border-border bg-muted text-foreground">Archived</Badge>
-                  ) : null}
-                  {property.public_visible ? (
-                    <Badge className="border-primary bg-primary text-primary-foreground">
-                      Public
-                    </Badge>
-                  ) : null}
-                  {deadlines.length > 0 ? (
-                    <Badge
-                      className={
-                        overdue
-                          ? "border-foreground bg-foreground text-background"
-                          : "border-foreground bg-muted text-foreground"
-                      }
-                    >
-                      {overdue ? "Deadline overdue" : "Deadline soon"}
-                    </Badge>
-                  ) : null}
-                </div>
-              </div>
-              {deadlines.length > 0 ? (
-                <p className="mt-2 text-sm font-semibold text-foreground">
-                  {deadlines
-                    .map(
-                      (deadline) =>
-                        `${deadline.label} ${formatDate(deadline.date)}${deadline.overdue ? " · overdue" : ""}`,
-                    )
-                    .join(" · ")}
-                </p>
-              ) : (
-                <p className="mt-2 text-sm text-muted-foreground">
-                  Settlement {formatDate(property.settlement_deadline)} · Due diligence{" "}
-                  {formatDate(property.due_diligence_deadline)}
-                </p>
-              )}
-            </Link>
-          );
-        })}
-        {filtered.length === 0 ? (
-          <EmptyState
-            title={properties.length === 0 ? (showArchived ? "No archived properties" : "No properties yet") : "No properties match"}
-            detail={properties.length === 0 ? "Add a property, or restore one from the archive." : "Try a different stage filter."}
-          />
-        ) : null}
+      <div className="rounded-lg border border-[#d0d4e4] bg-white p-4">
+        <p className="mb-2 text-sm font-semibold text-[#323338]">Upload property photos</p>
+        <p className="mb-3 text-sm text-[#676879]">
+          Drag and drop images onto a property. Uploads use the existing property photo storage.
+        </p>
+        <PropertyPhotoDropzone
+          properties={filtered.map((property) => ({
+            id: property.id,
+            address: property.address,
+          }))}
+        />
       </div>
     </div>
   );
