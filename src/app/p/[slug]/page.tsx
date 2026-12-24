@@ -8,6 +8,7 @@ import { PublicInquiry } from "@/components/public-inquiry";
 import { PublicListingActionBar } from "@/components/public-listing-action-bar";
 import { PublicListingHero } from "@/components/public-listing-hero";
 import { PublicListingNav } from "@/components/public-listing-nav";
+import { PublicPaymentEstimator } from "@/components/public-payment-estimator";
 import { ShareProperty } from "@/components/share-property";
 import { STAGE_LABELS } from "@/lib/constants";
 import { getPublicListing } from "@/lib/data";
@@ -93,7 +94,7 @@ export default async function PublicPropertyPage({
       <PublicListingHero photo={photos[0]} property={property} />
       <PublicGallery photos={photos} address={property.address} />
 
-      <section id="details" className="bg-white px-4 py-16 md:px-8">
+      <section id="details" className="bg-white px-4 py-16 pb-28 md:px-8 md:pb-16">
         <div className="mx-auto grid max-w-5xl gap-12">
           <div className="text-center">
             <p className="text-3xl font-semibold text-black">{formatCurrency(property.price)}</p>
@@ -102,6 +103,7 @@ export default async function PublicPropertyPage({
               {property.square_feet?.toLocaleString() ?? "—"} sq ft
             </p>
           </div>
+          <PublicPaymentEstimator price={property.price} hoaFee={property.hoa_fee} />
         </div>
       </section>
 
