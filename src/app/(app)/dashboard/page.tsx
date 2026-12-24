@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PROPERTY_STAGES, STAGE_LABELS } from "@/lib/constants";
+import { runDueAutomations } from "@/lib/automations";
 import { listContacts, listNotifications, listProperties, listRecentPageViews } from "@/lib/data";
 import { EmptyState } from "@/components/empty-state";
 import { formatCurrency, formatDate, todayIso } from "@/lib/utils";
@@ -7,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default async function DashboardPage() {
+  await runDueAutomations().catch(() => null);
   const [contacts, properties, notifications, views] = await Promise.all([
     listContacts(),
     listProperties(),

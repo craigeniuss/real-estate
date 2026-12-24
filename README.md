@@ -33,7 +33,7 @@ The anon key is meant for the browser. Access is enforced with Row Level Securit
 ## Supabase setup
 
 1. Create a project at [https://supabase.com](https://supabase.com).
-2. Run `supabase/migrations/202612230001_init.sql`, then `supabase/migrations/202612230002_contact_notes.sql`, then `supabase/migrations/202612230003_public_listings.sql`, then `supabase/migrations/202612230004_finishing.sql`, then `supabase/migrations/202612230005_grokbot_listing_details.sql`, then `supabase/migrations/202612240006_listing_feature_sections.sql`, then `supabase/migrations/202612240007_contact_board_links.sql`, then `supabase/migrations/202612240008_board_custom_columns.sql`, then `supabase/migrations/202612240009_board_column_types.sql`, then `supabase/migrations/202612240010_contact_tags.sql`, then `supabase/migrations/202612240011_email_lists.sql`, then `supabase/migrations/202612240012_contact_crm_fields.sql`, in the SQL editor.
+2. Run `supabase/migrations/202612230001_init.sql`, then `supabase/migrations/202612230002_contact_notes.sql`, then `supabase/migrations/202612230003_public_listings.sql`, then `supabase/migrations/202612230004_finishing.sql`, then `supabase/migrations/202612230005_grokbot_listing_details.sql`, then `supabase/migrations/202612240006_listing_feature_sections.sql`, then `supabase/migrations/202612240007_contact_board_links.sql`, then `supabase/migrations/202612240008_board_custom_columns.sql`, then `supabase/migrations/202612240009_board_column_types.sql`, then `supabase/migrations/202612240010_contact_tags.sql`, then `supabase/migrations/202612240011_email_lists.sql`, then `supabase/migrations/202612240012_contact_crm_fields.sql`, then `supabase/migrations/202612240013_contact_automations.sql`, in the SQL editor.
 3. Enable email login: **Authentication → Providers → Email**. A live deploy must have Email auth on. Login does not require an SMS provider or a custom email template.
 4. For the free plan, turn off **Confirm email** under **Authentication** so a new account can sign in immediately without another email. Hosted projects turn Confirm email on by default.
 5. Under **Authentication → URL Configuration**, set **Site URL** to `https://real-estate-gamma-pink.vercel.app`. Add that origin as a **Redirect URL**. Also add `https://real-estate-gamma-pink.vercel.app/auth/callback` so a confirmation email can return to the app if Confirm email is left on, and add `https://real-estate-gamma-pink.vercel.app/auth/reset-password` so the default **Reset password** email can return to the set-password page. For local development, set Site URL to `http://localhost:3000` and add `http://localhost:3000/auth/callback` and `http://localhost:3000/auth/reset-password`.
@@ -47,12 +47,27 @@ Keep **Allow new users to sign up** on. Keep the default email templates, includ
 | Route | Access |
 | --- | --- |
 | `/login`, `/auth/callback`, `/auth/reset-password` | Public |
-| `/dashboard`, `/contacts`, `/groups`, `/properties`, `/email`, `/settings` | Signed-in agent, email and password only |
+| `/dashboard`, `/contacts`, `/groups`, `/properties`, `/email`, `/automations`, `/settings` | Signed-in agent, email and password only |
 | `/p/[slug]` | Public when `public_visible` is true |
 
 ## Data
 
-Tables: `profiles`, `groups`, `contacts`, `contact_notes`, `contact_properties`, `contact_relationships`, `contact_tags`, `board_columns`, `board_column_values`, `email_lists`, `email_subscribers`, `email_list_members`, `email_tags`, `email_subscriber_tags`, `email_templates`, `properties`, `property_photos`, `grokbot_connections`. Contact notes are timestamped. Each contact has one primary letter group (`A`, `B`, `C`, `D`, and later letters). A contact can link to many properties and to other contacts as relationships. A contact can have many tags, and the Contacts board can filter by tag. Contacts also have types (Lead, Active Buyer, Active Seller, Past Client, SOI, Recruiting Prospect, Brokerage Agent), source, birthday, home anniversary, and an A/B/C tier for SOI and Past Clients. The Contacts page has a Today view for follow-ups due, birthdays, home anniversaries, and new leads. Signed-in Contacts and Properties boards can add extra named columns of type text, number, date, checkbox, link, file, phone, email, or address. Values are stored per row. Extra column files use the private `board-column-files` storage bucket under `{user_id}/{column_id}/{row_id}/...`. The Email section stores lists, subscribers, tags, and templates for the signed-in user and does not send mail. Contacts, groups, properties, tags, extra board columns, and email records are scoped to the signed-in user. Public visitors can read a property, its photos, and the listing agent's public contact fields only when `public_visible` is true. Contacts are not publicly readable.
+Tables: `profiles`, `groups`, `contacts`, `contact_notes`, `contact_properties`, `contact_relationships`, `contact_tags`, `board_columns`, `board_column_values`, `email_lists`, `email_subscribers`, `email_list_members`, `email_tags`, `email_subscriber_tags`, `email_templates`, `properties`, `property_photos`, `grokbot_connections`, `automations`, `automation_sequences`, `automation_logs`, `contact_automation_facts`. Contact notes are timestamped. Each contact has one primary letter group (`A`, `B`, `C`, `D`, and later letters). A contact can link to many properties and to other contacts as relationships. A contact can have many tags, and the Contacts board can filter by tag. Contacts also have types (Lead, Active Buyer, Active Seller, Past Client, SOI, Recruiting Prospect, Brokerage Agent), source, birthday, home anniversary, and an A/B/C tier for SOI and Past Clients. The Contacts page has a Today view for follow-ups due, birthdays, home anniversaries, and new leads. Signed-in Contacts and Properties boards can add extra named columns of type text, number, date, checkbox, link, file, phone, email, or address. Values are stored per row. Extra column files use the private `board-column-files` storage bucket under `{user_id}/{column_id}/{row_id}/...`. The Email section stores lists, subscribers, tags, and templates for the signed-in user and does not send mail. Contacts, groups, properties, tags, extra board columns, email records, and automations are scoped to the signed-in user. Public visitors can read a property, its photos, and the listing agent's public contact fields only when `public_visible` is true. Contacts are not publicly readable.
+
+## Automations
+
+A signed-in agent can open **Automations** and set up:
+
+- A daily morning summary / Grokbot digest of new leads, follow-ups due today, listings needing attention, and recruiting prospects to contact
+- An auto-response email, and optional text, when a new lead comes in from a public listing page
+- Trigger sequences, including 30 days after closing and a home anniversary market update
+- On/off controls and editable message content
+
+Home anniversary comes from the contact record. Recruiting prospects are contacts typed Recruiting Prospect. Closing date lives on `contact_automation_facts` because that field is not on `contacts`. Every automated action is logged on the contact record.
+
+The morning summary is prepared once a day after the chosen UTC hour when the agent opens the CRM, and from **Run summary now**. Grokbot can read the latest digest with the `morning_digest` MCP tool.
+
+Email sends only when `RESEND_API_KEY` and `LEAD_NOTIFICATION_FROM` are set. Text sends only when `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_FROM_NUMBER` are set. If a provider is missing, the automation still saves and the contact log records that sending needs that provider. Do not commit those values.
 
 ## Grokbot
 

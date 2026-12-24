@@ -91,6 +91,24 @@ export async function readShownGrokbotKey() {
   return cookieStore.get(GROKBOT_KEY_COOKIE)?.value ?? null;
 }
 
+export async function morningDigestForGrokbotKey(apiKey: string): Promise<string | null> {
+  if (!isSupabaseConfigured() || !apiKey) return null;
+  const supabase = anonClient();
+  const { data: owner, error: ownerError } = await supabase.rpc("grokbot_connection_for_key", {
+    p_api_key: apiKey,
+  });
+  if (ownerError) throw new Error(ownerError.message);
+  if (!owner) return null;
+  const { data, error } = await supabase.rpc("grokbot_morning_digest_for_key", {
+    p_api_key: apiKey,
+  });
+  if (error) {
+    if (/does not exist|schema cache|could not find the function/i.test(error.message)) return null;
+    throw new Error(error.message);
+  }
+  return (data as string | null) ?? null;
+}
+
 export async function contactsForGrokbotKey(apiKey: string): Promise<Contact[] | null> {
   if (!isSupabaseConfigured() || !apiKey) return null;
   const supabase = anonClient();

@@ -1,4 +1,4 @@
-import { contactsForGrokbotKey } from "@/lib/grokbot";
+import { contactsForGrokbotKey, morningDigestForGrokbotKey } from "@/lib/grokbot";
 import type { Contact } from "@/lib/types";
 
 type JsonRpc = {
@@ -43,6 +43,15 @@ const TOOLS = [
         id: { type: "string", description: "Contact id." },
       },
       required: ["id"],
+    },
+  },
+  {
+    name: "morning_digest",
+    description:
+      "Read the latest morning summary for this account: new leads, follow-ups due today, listings needing attention, and recruiting prospects to contact.",
+    inputSchema: {
+      type: "object",
+      properties: {},
     },
   },
 ];
@@ -128,6 +137,18 @@ export async function handleGrokbotMcp(apiKey: string, body: JsonRpc) {
     const rows = contacts.filter((contact) => haystack(contact).includes(query)).map(publicContact);
     return rpcResult(body.id, {
       content: [{ type: "text", text: JSON.stringify({ contacts: rows }, null, 2) }],
+    });
+  }
+
+  if (name === "morning_digest") {
+    const digest = await morningDigestForGrokbotKey(apiKey);
+    return rpcResult(body.id, {
+      content: [
+        {
+          type: "text",
+          text: digest || "No morning summary has been prepared yet. Turn on the morning digest in Automations and run it.",
+        },
+      ],
     });
   }
 

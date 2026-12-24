@@ -10,9 +10,15 @@ import {
   listGroups,
   listProperties,
 } from "@/lib/data";
+import {
+  automationsReady,
+  getContactAutomationFacts,
+  listAutomationLogs,
+} from "@/lib/automations";
 import { formatDate } from "@/lib/utils";
 import { ContactForm } from "@/components/contact-form";
 import { ContactLinks } from "@/components/contact-links";
+import { ContactAutomationPanel } from "@/components/contact-automation-panel";
 import { ContactQuickActions } from "@/components/contact-quick-actions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,7 +34,7 @@ export default async function ContactDetailPage({
 }) {
   const { id } = await params;
   const { saved } = await searchParams;
-  const [contact, groups, notes, extras, properties, contacts, contactTags, crmFieldsReady] =
+  const [contact, groups, notes, extras, properties, contacts, contactTags, crmFieldsReady, factsReady] =
     await Promise.all([
       getContact(id),
       listGroups(),
@@ -38,9 +44,13 @@ export default async function ContactDetailPage({
       listContacts(),
       listContactTags(),
       contactCrmFieldsReady(),
+      automationsReady().catch(() => false),
     ]);
   if (!contact) notFound();
   const tags = contactTags.tagsByContact[contact.id] ?? [];
+  const [facts, automationLogs] = factsReady
+    ? await Promise.all([getContactAutomationFacts(id), listAutomationLogs(id, 20)])
+    : [null, []];
 
   async function save(formData: FormData) {
     "use server";
@@ -127,6 +137,15 @@ export default async function ContactDetailPage({
           </div>
         </CardContent>
       </Card>
+
+      <ContactAutomationPanel
+        contactId={contact.id}
+        facts={facts}
+        logs={automationLogs}
+        ready={factsReady}
+        contactAnniversary={contact.home_anniversary}
+        recruitingType={contact.types.includes("Recruiting Prospect")}
+      />
 
       <Card>
         <CardHeader>
