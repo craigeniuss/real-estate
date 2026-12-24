@@ -7,6 +7,7 @@ import { formatDate, upcomingPropertyDeadlines } from "@/lib/utils";
 import { CopyPublicLink } from "@/components/copy-public-link";
 import { PropertyForm } from "@/components/property-form";
 import { PropertyPhotos } from "@/components/property-photos";
+import { TopSellingFeatures } from "@/components/top-selling-features";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,10 +17,10 @@ export default async function PropertyDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ saved?: string }>;
+  searchParams: Promise<{ saved?: string; features?: string }>;
 }) {
   const { id } = await params;
-  const { saved } = await searchParams;
+  const { saved, features } = await searchParams;
   const property = await getProperty(id);
   if (!property) notFound();
   const photos = await listPhotos(id);
@@ -99,7 +100,27 @@ export default async function PropertyDetailPage({
 
       <Card>
         <CardHeader>
+          <CardTitle>Top selling features</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Notes for the public listing. Save them yourself, or ask Grokbot to complete this
+            section from the property details.
+          </p>
+        </CardHeader>
+        <CardContent>
+          <TopSellingFeatures
+            propertyId={id}
+            value={property.top_selling_features}
+            status={features}
+          />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle>Property details</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Fill in the listing facts, remarks, and internal notes.
+          </p>
         </CardHeader>
         <CardContent>
           <PropertyForm action={save} property={property} submitLabel="Save changes" />

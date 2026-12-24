@@ -61,6 +61,29 @@ body:has([data-public-listing]) {
   background: #ffffff;
 }
 
+[data-public-listing] {
+  --background: #ffffff;
+  --card: #ffffff;
+  --muted: #f4f4f4;
+  --muted-foreground: #525252;
+  --border: #1e1e1e;
+  background: #ffffff;
+  color: #262626;
+}
+
+[data-public-listing] h1,
+[data-public-listing] h2,
+[data-public-listing] h3 {
+  color: inherit;
+  font-family: var(--font-sans), "Segoe UI", sans-serif;
+}
+
+[data-public-listing] input,
+[data-public-listing] textarea,
+[data-public-listing] select {
+  background: #ffffff;
+}
+
 h1,
 h2,
 h3,

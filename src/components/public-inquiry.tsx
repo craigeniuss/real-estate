@@ -16,8 +16,8 @@ export function PublicInquiry({
 
   return (
     <div className="grid gap-4">
-      <div className="sticky top-0 z-30 -mx-4 border-b border-border bg-white/95 px-4 py-3 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:p-0">
-        <div className="flex flex-wrap gap-2">
+      <div>
+        <div className="flex flex-wrap justify-center gap-2">
           <Button type="button" onClick={() => setIntent("showing")}>
             Schedule a Showing
           </Button>

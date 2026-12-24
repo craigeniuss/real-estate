@@ -33,7 +33,7 @@ The anon key is meant for the browser. Access is enforced with Row Level Securit
 ## Supabase setup
 
 1. Create a project at [https://supabase.com](https://supabase.com).
-2. Run `supabase/migrations/202612230001_init.sql`, then `supabase/migrations/202612230002_contact_notes.sql`, then `supabase/migrations/202612230003_public_listings.sql`, then `supabase/migrations/202612230004_finishing.sql`, in the SQL editor.
+2. Run `supabase/migrations/202612230001_init.sql`, then `supabase/migrations/202612230002_contact_notes.sql`, then `supabase/migrations/202612230003_public_listings.sql`, then `supabase/migrations/202612230004_finishing.sql`, then `supabase/migrations/202612230005_grokbot_listing_details.sql`, in the SQL editor.
 3. Enable email login: **Authentication → Providers → Email**. A live deploy must have Email auth on. Login does not require an SMS provider or a custom email template.
 4. For the free plan, turn off **Confirm email** under **Authentication** so a new account can sign in immediately without another email. Hosted projects turn Confirm email on by default.
 5. Under **Authentication → URL Configuration**, set **Site URL** to `https://real-estate-gamma-pink.vercel.app`. Add that origin as a **Redirect URL**. Also add `https://real-estate-gamma-pink.vercel.app/auth/callback` so a confirmation email can return to the app if Confirm email is left on, and add `https://real-estate-gamma-pink.vercel.app/auth/reset-password` so the default **Reset password** email can return to the set-password page. For local development, set Site URL to `http://localhost:3000` and add `http://localhost:3000/auth/callback` and `http://localhost:3000/auth/reset-password`.
@@ -52,7 +52,18 @@ Keep **Allow new users to sign up** on. Keep the default email templates, includ
 
 ## Data
 
-Tables: `profiles`, `groups`, `contacts`, `contact_notes`, `properties`, `property_photos`. Contact notes are timestamped. Each contact has one primary letter group (`A`, `B`, `C`, `D`, and later letters). Contacts, groups, and properties are scoped to the signed-in user. Public visitors can read a property, its photos, and the listing agent's public contact fields only when `public_visible` is true.
+Tables: `profiles`, `groups`, `contacts`, `contact_notes`, `properties`, `property_photos`, `grokbot_connections`. Contact notes are timestamped. Each contact has one primary letter group (`A`, `B`, `C`, `D`, and later letters). Contacts, groups, and properties are scoped to the signed-in user. Public visitors can read a property, its photos, and the listing agent's public contact fields only when `public_visible` is true. Contacts are not publicly readable.
+
+## Grokbot
+
+A signed-in agent can add Grokbot from **Settings**. The app creates an account key, stores only its SHA-256 hash, and shows the key once. Grokbot reads that account's contacts with `Authorization: Bearer <key>` at `/api/grokbot/contacts` or through the MCP server at `/api/grokbot/mcp`. Anonymous table reads of `contacts` stay closed. Disconnecting Grokbot revokes the key.
+
+Generating **Top selling features** uses that same account connection. Generation also needs one of these environment variables, and the project does not include a value for either:
+
+- `XAI_API_KEY` — xAI Grok API key
+- `OPENROUTER_API_KEY` — OpenRouter key, including a Netlify AI Gateway inject when that gateway is active
+
+Optional overrides: `XAI_BASE_URL`, `XAI_MODEL`, `OPENROUTER_BASE_URL`, `OPENROUTER_MODEL`. Do not commit those values.
 
 Property photos upload to the `property-photos` storage bucket under `{user_id}/{property_id}/...`. The properties page and each property record accept drag-and-drop image uploads into that bucket. Agent profile photos use `{user_id}/profile/...` in the same bucket.
 

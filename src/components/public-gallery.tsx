@@ -4,6 +4,11 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import type { PropertyPhoto } from "@/lib/types";
 
+function splitAddress(address: string) {
+  const [street, ...rest] = address.split(",").map((part) => part.trim());
+  return { street: street || address, locality: rest.join(", ") };
+}
+
 export function PublicGallery({
   photos,
   address,
@@ -14,6 +19,7 @@ export function PublicGallery({
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState(false);
   const current = photos[active];
+  const { street, locality } = splitAddress(address);
 
   useEffect(() => {
     if (!open) return;
@@ -28,103 +34,99 @@ export function PublicGallery({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, photos.length]);
 
-  if (!current) {
-    return <div className="min-h-[52vh] bg-primary" />;
-  }
-
   return (
-    <section className="bg-foreground">
-      <button
-        type="button"
-        className="relative block min-h-[58vh] w-full md:min-h-[72vh]"
-        onClick={() => setOpen(true)}
-        aria-label="Open photo gallery"
-      >
-        <Image
-          src={current.url}
-          alt={current.caption || address}
-          fill
-          priority
-          sizes="100vw"
-          className="object-cover"
-          unoptimized={current.url.startsWith("data:") || current.url.startsWith("http://")}
-        />
-        <span className="absolute bottom-4 right-4 rounded-full bg-foreground/80 px-3 py-1 text-sm font-semibold text-background">
-          {active + 1} / {photos.length}
-        </span>
-      </button>
-
-      {photos.length > 1 ? (
-        <div className="flex gap-2 overflow-x-auto px-3 py-3">
-          {photos.map((photo, index) => (
-            <button
-              key={photo.id}
-              type="button"
-              onClick={() => setActive(index)}
-              className={`relative h-16 w-24 shrink-0 overflow-hidden rounded-md ${
-                index === active ? "ring-2 ring-background" : "opacity-80"
-              }`}
-              aria-label={photo.caption || `Photo ${index + 1}`}
-            >
-              <Image
-                src={photo.url}
-                alt=""
-                fill
-                sizes="96px"
-                className="object-cover"
-                unoptimized={photo.url.startsWith("data:") || photo.url.startsWith("http://")}
-              />
-            </button>
-          ))}
+    <>
+      <section id="top" className="relative min-h-[80vh] overflow-hidden bg-black text-white">
+        {current ? (
+          <Image
+            src={current.url}
+            alt={current.caption || address}
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover"
+            unoptimized={current.url.startsWith("data:") || current.url.startsWith("http://")}
+          />
+        ) : null}
+        <div className="absolute inset-0 bg-black/25" />
+        <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
+          <h1 className="text-3xl font-semibold uppercase tracking-wider !text-white drop-shadow md:text-6xl">
+            {street}
+          </h1>
+          {locality ? (
+            <p className="mt-2 text-xl font-semibold uppercase tracking-wider text-white drop-shadow md:text-4xl">
+              {locality}
+            </p>
+          ) : null}
         </div>
-      ) : null}
+        <a
+          href="#images"
+          className="absolute bottom-8 left-1/2 -translate-x-1/2 text-white hover:opacity-75"
+          aria-label="Scroll to images"
+        >
+          <svg className="h-8 w-8" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none">
+            <circle cx="12" cy="12" r="10" />
+            <polyline points="8 12 12 16 16 12" />
+            <line x1="12" y1="8" x2="12" y2="16" />
+          </svg>
+        </a>
+      </section>
 
-      {photos.length > 1 ? (
-        <div className="mx-auto grid max-w-6xl gap-3 px-4 pb-6 sm:grid-cols-2 lg:grid-cols-3">
-          {photos.map((photo, index) => (
-            <button
-              key={`grid-${photo.id}`}
-              type="button"
-              className="relative aspect-[4/3] overflow-hidden rounded-xl"
-              onClick={() => {
-                setActive(index);
-                setOpen(true);
-              }}
-            >
-              <Image
-                src={photo.url}
-                alt={photo.caption || address}
-                fill
-                sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-                className="object-cover"
-                unoptimized={photo.url.startsWith("data:") || photo.url.startsWith("http://")}
-              />
-            </button>
-          ))}
+      <section id="images" className="bg-white py-16">
+        <div className="mx-auto max-w-5xl px-4 md:px-8">
+          <h2 className="mb-8 text-center text-4xl font-black !text-black">Images</h2>
         </div>
-      ) : null}
+        {photos.length === 0 ? (
+          <p className="px-4 text-center text-neutral-600">Photos will appear here when they are uploaded.</p>
+        ) : (
+          <div className="grid gap-3 px-3 sm:grid-cols-2 lg:grid-cols-3">
+            {photos.map((photo, index) => (
+              <button
+                key={photo.id}
+                type="button"
+                className="relative aspect-[4/3] overflow-hidden bg-neutral-100"
+                onClick={() => {
+                  setActive(index);
+                  setOpen(true);
+                }}
+              >
+                <Image
+                  src={photo.url}
+                  alt={photo.caption || address}
+                  fill
+                  sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                  className="object-cover"
+                  unoptimized={photo.url.startsWith("data:") || photo.url.startsWith("http://")}
+                />
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
 
-      {open ? (
+      {open && current ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/90 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Photo lightbox"
         >
           <button
             type="button"
-            className="absolute right-4 top-4 z-10 rounded-md bg-foreground/80 px-3 py-2 text-sm font-semibold text-background"
+            className="absolute right-4 top-4 z-10 rounded-md bg-white/15 px-3 py-2 text-sm font-semibold text-white"
             onClick={() => setOpen(false)}
           >
             Close
           </button>
-          <button
-            type="button"
-            className="absolute left-3 z-10 rounded-md bg-foreground/80 px-3 py-2 text-sm font-semibold text-background"
-            onClick={() => setActive((index) => (index - 1 + photos.length) % photos.length)}
-          >
-            Prev
-          </button>
+          {photos.length > 1 ? (
+            <button
+              type="button"
+              className="absolute left-3 z-10 rounded-md bg-white/15 px-3 py-2 text-sm font-semibold text-white"
+              onClick={() => setActive((index) => (index - 1 + photos.length) % photos.length)}
+            >
+              Prev
+            </button>
+          ) : null}
           <div className="pointer-events-none relative h-[78vh] w-full max-w-5xl">
             <Image
               src={current.url}
@@ -135,18 +137,17 @@ export function PublicGallery({
               unoptimized={current.url.startsWith("data:") || current.url.startsWith("http://")}
             />
           </div>
-          <button
-            type="button"
-            className="absolute right-3 z-10 rounded-md bg-foreground/80 px-3 py-2 text-sm font-semibold text-background"
-            onClick={() => setActive((index) => (index + 1) % photos.length)}
-          >
-            Next
-          </button>
-          {current.caption ? (
-            <p className="absolute bottom-5 text-sm text-background">{current.caption}</p>
+          {photos.length > 1 ? (
+            <button
+              type="button"
+              className="absolute right-3 z-10 rounded-md bg-white/15 px-3 py-2 text-sm font-semibold text-white"
+              onClick={() => setActive((index) => (index + 1) % photos.length)}
+            >
+              Next
+            </button>
           ) : null}
         </div>
       ) : null}
-    </section>
+    </>
   );
 }
