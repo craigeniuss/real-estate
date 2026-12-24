@@ -84,7 +84,7 @@ function rpcError(id: JsonRpc["id"], code: number, message: string) {
 }
 
 function haystack(contact: Contact) {
-  return [contact.name, contact.phone, contact.phone_2, contact.email, contact.email_2, contact.notes]
+  return [contact.name, contact.phone, contact.phone_2, contact.email, contact.email_2, contact.notes, contact.source, contact.tier, ...contact.types]
     .filter(Boolean)
     .join(" ")
     .toLowerCase();

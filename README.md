@@ -33,7 +33,7 @@ The anon key is meant for the browser. Access is enforced with Row Level Securit
 ## Supabase setup
 
 1. Create a project at [https://supabase.com](https://supabase.com).
-2. Run `supabase/migrations/202612230001_init.sql`, then `supabase/migrations/202612230002_contact_notes.sql`, then `supabase/migrations/202612230003_public_listings.sql`, then `supabase/migrations/202612230004_finishing.sql`, then `supabase/migrations/202612230005_grokbot_listing_details.sql`, then `supabase/migrations/202612240006_listing_feature_sections.sql`, then `supabase/migrations/202612240007_contact_board_links.sql`, then `supabase/migrations/202612240008_board_custom_columns.sql`, then `supabase/migrations/202612240009_board_column_types.sql`, then `supabase/migrations/202612240010_contact_tags.sql`, then `supabase/migrations/202612240011_email_lists.sql`, then `supabase/migrations/202612240012_contact_crm_fields.sql`, then `supabase/migrations/202612240013_contact_automations.sql`, then `supabase/migrations/202612240014_recruiting.sql`, in the SQL editor.
+2. Run `supabase/migrations/202612230001_init.sql`, then `supabase/migrations/202612230002_contact_notes.sql`, then `supabase/migrations/202612230003_public_listings.sql`, then `supabase/migrations/202612230004_finishing.sql`, then `supabase/migrations/202612230005_grokbot_listing_details.sql`, then `supabase/migrations/202612240006_listing_feature_sections.sql`, then `supabase/migrations/202612240007_contact_board_links.sql`, then `supabase/migrations/202612240008_board_custom_columns.sql`, then `supabase/migrations/202612240009_board_column_types.sql`, then `supabase/migrations/202612240010_contact_tags.sql`, then `supabase/migrations/202612240011_email_lists.sql`, then `supabase/migrations/202612240012_contact_crm_fields.sql`, then `supabase/migrations/202612240013_contact_automations.sql`, then `supabase/migrations/202612240014_recruiting.sql`, then `supabase/migrations/202612240015_public_site_leads.sql`, in the SQL editor.
 3. Enable email login: **Authentication → Providers → Email**. A live deploy must have Email auth on. Login does not require an SMS provider or a custom email template.
 4. For the free plan, turn off **Confirm email** under **Authentication** so a new account can sign in immediately without another email. Hosted projects turn Confirm email on by default.
 5. Under **Authentication → URL Configuration**, set **Site URL** to `https://real-estate-gamma-pink.vercel.app`. Add that origin as a **Redirect URL**. Also add `https://real-estate-gamma-pink.vercel.app/auth/callback` so a confirmation email can return to the app if Confirm email is left on, and add `https://real-estate-gamma-pink.vercel.app/auth/reset-password` so the default **Reset password** email can return to the set-password page. For local development, set Site URL to `http://localhost:3000` and add `http://localhost:3000/auth/callback` and `http://localhost:3000/auth/reset-password`.
@@ -46,6 +46,7 @@ Keep **Allow new users to sign up** on. Keep the default email templates, includ
 
 | Route | Access |
 | --- | --- |
+| `/` | Public marketing site for Craig Collette / Equity Real Estate – Prosper Group |
 | `/login`, `/auth/callback`, `/auth/reset-password` | Public |
 | `/dashboard`, `/contacts`, `/groups`, `/properties`, `/email`, `/automations`, `/recruiting/pipeline`, `/settings` | Signed-in agent, email and password only |
 | `/recruiting` | Public recruiting page and interest form |
@@ -89,9 +90,13 @@ Optional overrides: `XAI_BASE_URL`, `XAI_MODEL`, `OPENROUTER_BASE_URL`, `OPENROU
 
 Property photos upload to the `property-photos` storage bucket under `{user_id}/{property_id}/...`. The properties page and each property record accept drag-and-drop image uploads into that bucket. Agent profile photos use `{user_id}/profile/...` in the same bucket.
 
-## Public listing inquiries
+## Public site and listing inquiries
+
+The homepage at `/` is the public site. It shows the agent bio, homes sold, sales volume, recent client comments, public listings, and lead forms for **Get listing alerts** and **What's my home worth?**. Those forms create or update a contact typed Lead with source Website. **Join the team** opens the recruiting page at `/recruiting`, which still creates a Recruiting Prospect contact.
 
 A visitor can submit the lead form on `/p/[slug]` without signing in. The inquiry creates or updates a contact for the listing owner and adds a timestamped note. A new website inquiry is saved as a Lead with source Website. A showing request sets the contact to Active Clients. An information request sets Not Right Now, unless the contact already has a stronger status.
+
+Public listing pages keep sticky **Schedule a Showing**, **Call**, and **Contact** buttons on mobile.
 
 The lead is always saved in the CRM and creates an in-app notification.
 
