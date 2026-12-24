@@ -23,7 +23,7 @@ export default async function SettingsPage({
         </p>
       </div>
       {saved ? (
-        <p className="rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-950">
+        <p className="rounded-md border border-primary bg-muted px-3 py-2 text-sm text-foreground">
           Settings saved.
         </p>
       ) : null}

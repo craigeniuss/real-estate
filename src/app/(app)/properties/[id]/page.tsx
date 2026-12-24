@@ -62,7 +62,7 @@ export default async function PropertyDetailPage({
       </div>
 
       {saved ? (
-        <p className="rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-950">
+        <p className="rounded-md border border-primary bg-muted px-3 py-2 text-sm text-foreground">
           Property saved.
         </p>
       ) : null}
@@ -74,8 +74,8 @@ export default async function PropertyDetailPage({
               key={deadline.key}
               className={
                 deadline.overdue
-                  ? "border-red-300 bg-red-100 text-red-950"
-                  : "border-amber-300 bg-amber-100 text-amber-950"
+                  ? "border-foreground bg-foreground text-background"
+                  : "border-foreground bg-muted text-foreground"
               }
             >
               {deadline.label} {formatDate(deadline.date)}

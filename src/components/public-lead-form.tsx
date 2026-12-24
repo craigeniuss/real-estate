@@ -47,8 +47,8 @@ export function PublicLeadForm({
         <p
           className={`rounded-md border px-3 py-2 text-sm ${
             state.ok
-              ? "border-emerald-300 bg-emerald-50 text-emerald-950"
-              : "border-red-300 bg-red-50 text-red-950"
+              ? "border-primary bg-muted text-foreground"
+              : "border-foreground bg-muted text-foreground"
           }`}
           role="status"
         >

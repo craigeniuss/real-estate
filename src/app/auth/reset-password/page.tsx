@@ -21,7 +21,7 @@ export default async function ResetPasswordPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-12">
-      <p className="font-serif text-3xl text-primary">Investable</p>
+      <p className="font-serif text-3xl text-primary">INVESTable</p>
       <Card className="mt-6">
         <CardContent className="grid gap-4 pt-5">
           <div>
@@ -33,7 +33,7 @@ export default async function ResetPasswordPage() {
             </p>
           </div>
           {!configured ? (
-            <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+            <p className="rounded-md border border-border bg-muted px-3 py-2 text-sm text-foreground">
               Supabase credentials are not set. A password cannot be updated
               until NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY
               are added and Email auth is enabled.
@@ -44,7 +44,7 @@ export default async function ResetPasswordPage() {
           ) : (
             <div className="grid gap-3">
               {configured ? (
-                <p className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-950">
+                <p className="rounded-md border border-foreground bg-muted px-3 py-2 text-sm text-foreground">
                   This reset link is invalid or has expired. Request a new one
                   from the sign-in page.
                 </p>

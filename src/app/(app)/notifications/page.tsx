@@ -35,7 +35,7 @@ export default async function NotificationsPage() {
               key={item.id}
               href={item.href || "/contacts"}
               className={`rounded-xl border px-4 py-3 ${
-                item.read_at ? "border-border bg-card" : "border-amber-300 bg-amber-50"
+                item.read_at ? "border-border bg-card" : "border-primary bg-muted"
               }`}
             >
               <p className="font-semibold">{item.title}</p>
