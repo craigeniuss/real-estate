@@ -12,6 +12,7 @@ import type {
   ContactLink,
   ContactNote,
   ContactRelationship,
+  ContactTags,
   Group,
   Profile,
   Property,
@@ -167,6 +168,41 @@ export async function listContactBoardExtras(): Promise<ContactBoardExtras> {
     propertiesByContact,
     relationshipsByContact,
     linksReady: linksReady && !isMissingRelation(relationshipError),
+  };
+}
+
+export async function listContactTags(): Promise<ContactTags> {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("contact_tags")
+    .select("contact_id, name")
+    .eq("user_id", user.id)
+    .order("name");
+  if (isMissingRelation(error)) {
+    return { ready: false, tagsByContact: {}, names: [] };
+  }
+  if (error) throw new Error(error.message);
+
+  const tagsByContact: Record<string, string[]> = {};
+  const names = new Map<string, string>();
+  for (const row of data ?? []) {
+    const contactId = row.contact_id as string;
+    const name = String(row.name ?? "").trim();
+    if (!name) continue;
+    const list = tagsByContact[contactId] ?? [];
+    if (!list.some((item) => item.toLowerCase() === name.toLowerCase())) {
+      list.push(name);
+      tagsByContact[contactId] = list;
+    }
+    const key = name.toLowerCase();
+    if (!names.has(key)) names.set(key, name);
+  }
+
+  return {
+    ready: true,
+    tagsByContact,
+    names: [...names.values()].sort((a, b) => a.localeCompare(b)),
   };
 }
 
