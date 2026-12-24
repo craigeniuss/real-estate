@@ -71,6 +71,10 @@ export const CONTACT_BOARD_FIELDS = [
   "last_touch",
   "follow_up_date",
   "group_id",
+  "source",
+  "birthday",
+  "home_anniversary",
+  "tier",
 ] as const;
 
 export type ContactBoardField = (typeof CONTACT_BOARD_FIELDS)[number];

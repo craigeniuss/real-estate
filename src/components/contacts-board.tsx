@@ -10,12 +10,13 @@ import {
   setContactProperties,
   setContactRelationships,
   setContactTags,
+  setContactTypes,
   updateBoardColumnValue,
   updateContactBoardNote,
   updateContactField,
 } from "@/lib/actions";
 import { contactStatusColor, customColumnKey, type BoardColumnType } from "@/lib/board";
-import { CONTACT_STATUSES, type ContactStatus } from "@/lib/constants";
+import { CONTACT_STATUSES, CONTACT_TIERS, type ContactStatus } from "@/lib/constants";
 import type { BoardCustomColumn, ContactBoardItem } from "@/lib/types";
 import { formatDate, todayIso } from "@/lib/utils";
 import {
@@ -30,12 +31,14 @@ import {
 } from "@/components/board/inline-editors";
 import { CustomColumnCell } from "@/components/board/custom-column-cell";
 import { ContactTagsCell } from "@/components/contact-tags-cell";
+import { ContactTypesCell } from "@/components/contact-types-cell";
 
 const COLUMN_STORAGE_KEY = "investable.contacts.board.columns";
 
 const DEFAULT_COLUMNS = [
   { key: "name", label: "Contact", width: "board-item-col" },
   { key: "status", label: "Status", width: "w-[11rem]" },
+  { key: "types", label: "Types", width: "w-[16rem]" },
   { key: "notes", label: "Notes", width: "w-[14rem]" },
   { key: "tags", label: "Tags", width: "w-[14rem]" },
   { key: "properties", label: "Properties", width: "w-[16rem]" },
@@ -44,6 +47,10 @@ const DEFAULT_COLUMNS = [
   { key: "email", label: "Email", width: "w-[13rem]" },
   { key: "last_touch", label: "Last touch", width: "w-[8.5rem]" },
   { key: "follow_up", label: "Follow-up", width: "w-[9.5rem]" },
+  { key: "source", label: "Source", width: "w-[10rem]" },
+  { key: "birthday", label: "Birthday", width: "w-[9.5rem]" },
+  { key: "home_anniversary", label: "Home anniversary", width: "w-[11rem]" },
+  { key: "tier", label: "Tier", width: "w-[7rem]" },
   { key: "phone_2", label: "Phone 2", width: "w-[9.5rem]" },
   { key: "email_2", label: "Email 2", width: "w-[12rem]" },
 ] as const;
@@ -133,6 +140,7 @@ export function ContactsBoard({
   customColumnTypesReady = true,
   tagsReady = true,
   tagOptions = [],
+  crmFieldsReady = true,
 }: {
   contacts: ContactBoardItem[];
   properties: { id: string; address: string }[];
@@ -146,6 +154,7 @@ export function ContactsBoard({
   customColumnTypesReady?: boolean;
   tagsReady?: boolean;
   tagOptions?: string[];
+  crmFieldsReady?: boolean;
 }) {
   const router = useRouter();
   const today = todayIso();
@@ -233,6 +242,12 @@ export function ContactsBoard({
       {!tagsReady ? (
         <p className="border-b border-[#d0d4e4] bg-white px-3 py-2 text-sm text-[#676879]">
           Tags need the new contact tag table. Run the SQL from this change, then refresh.
+        </p>
+      ) : null}
+      {!crmFieldsReady ? (
+        <p className="border-b border-[#d0d4e4] bg-white px-3 py-2 text-sm text-[#676879]">
+          Types, source, birthday, home anniversary, and tier need the new contact fields. Run the SQL
+          from this change, then refresh.
         </p>
       ) : null}
       <p className="border-b border-[#e6e9ef] px-3 py-2 text-xs text-[#676879]">
@@ -329,6 +344,7 @@ export function ContactsBoard({
                 allContacts={allContacts}
                 tagsReady={tagsReady}
                 tagOptions={tagOptions}
+                crmFieldsReady={crmFieldsReady}
                 today={today}
                 tableColumns={tableColumns}
                 onSave={save}
@@ -369,6 +385,7 @@ function ContactGroup({
   allContacts,
   tagsReady,
   tagOptions,
+  crmFieldsReady,
   today,
   tableColumns,
   onSave,
@@ -390,6 +407,7 @@ function ContactGroup({
   allContacts: { id: string; name: string }[];
   tagsReady: boolean;
   tagOptions: string[];
+  crmFieldsReady: boolean;
   today: string;
   tableColumns: number;
   onSave: (id: string, field: Parameters<typeof updateContactField>[1], value: string) => Promise<void>;
@@ -421,6 +439,7 @@ function ContactGroup({
               allContacts={allContacts}
               tagsReady={tagsReady}
               tagOptions={tagOptions}
+              crmFieldsReady={crmFieldsReady}
               today={today}
               color={section.color}
               onSave={onSave}
@@ -450,6 +469,7 @@ function ContactRow({
   allContacts,
   tagsReady,
   tagOptions,
+  crmFieldsReady,
   today,
   color,
   onSave,
@@ -464,6 +484,7 @@ function ContactRow({
   allContacts: { id: string; name: string }[];
   tagsReady: boolean;
   tagOptions: string[];
+  crmFieldsReady: boolean;
   today: string;
   color: string;
   onSave: (id: string, field: Parameters<typeof updateContactField>[1], value: string) => Promise<void>;
@@ -504,6 +525,17 @@ function ContactRow({
                   <ExternalLink className="h-4 w-4" />
                 </Link>
               </div>
+            ) : null}
+            {column.key === "types" ? (
+              <ContactTypesCell
+                label={`Types for ${contact.name}`}
+                types={contact.types}
+                ready={crmFieldsReady}
+                onSave={async (types) => {
+                  await setContactTypes(contact.id, types);
+                  onRefresh();
+                }}
+              />
             ) : null}
             {column.key === "status" ? (
               <StatusCell
@@ -615,6 +647,54 @@ function ContactRow({
                 }
                 onSave={(value) => onSave(contact.id, "follow_up_date", value)}
               />
+            ) : null}
+            {column.key === "source" ? (
+              crmFieldsReady ? (
+                <TextCell
+                  value={contact.source ?? ""}
+                  label={`Source for ${contact.name}`}
+                  onSave={(value) => onSave(contact.id, "source", value)}
+                />
+              ) : null
+            ) : null}
+            {column.key === "birthday" ? (
+              crmFieldsReady ? (
+                <TextCell
+                  value={contact.birthday ?? ""}
+                  label={`Birthday for ${contact.name}`}
+                  type="date"
+                  display={contact.birthday ? formatDate(contact.birthday) : undefined}
+                  onSave={(value) => onSave(contact.id, "birthday", value)}
+                />
+              ) : null
+            ) : null}
+            {column.key === "home_anniversary" ? (
+              crmFieldsReady ? (
+                <TextCell
+                  value={contact.home_anniversary ?? ""}
+                  label={`Home anniversary for ${contact.name}`}
+                  type="date"
+                  display={contact.home_anniversary ? formatDate(contact.home_anniversary) : undefined}
+                  onSave={(value) => onSave(contact.id, "home_anniversary", value)}
+                />
+              ) : null
+            ) : null}
+            {column.key === "tier" ? (
+              crmFieldsReady ? (
+                <StatusCell
+                  value={contact.tier ?? ""}
+                  label={`Tier for ${contact.name}`}
+                  options={[
+                    { value: "", label: "No tier", color: "#c4c4c4" },
+                    ...CONTACT_TIERS.map((tier) => ({
+                      value: tier,
+                      label: tier,
+                      color: tier === "A" ? "#00c875" : tier === "B" ? "#fdab3d" : "#579bfc",
+                    })),
+                  ]}
+                  onSave={(value) => onSave(contact.id, "tier", value)}
+                />
+              ) : null
             ) : null}
             {column.key === "phone_2" ? (
               <TextCell

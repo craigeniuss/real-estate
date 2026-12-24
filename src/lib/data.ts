@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { sortGroups } from "@/lib/groups";
 import { normalizeBoardColumnType, type BoardKind, type PhotoSummary } from "@/lib/board";
+import { normalizeContact } from "@/lib/contact-crm";
 import { BOARD_COLUMN_FILE_BUCKET, parseBoardColumnFile } from "@/lib/board-column-files";
 import type {
   BoardCustomColumns,
@@ -70,7 +71,20 @@ export async function listContacts(options?: { archived?: boolean }): Promise<Co
   query = options?.archived ? query.not("archived_at", "is", null) : query.is("archived_at", null);
   const { data, error } = await query;
   if (error) throw new Error(error.message);
-  return (data ?? []) as Contact[];
+  return ((data ?? []) as Contact[]).map((contact) => normalizeContact(contact));
+}
+
+export async function contactCrmFieldsReady(): Promise<boolean> {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("contacts")
+    .select("types, source, birthday, home_anniversary, tier")
+    .eq("user_id", user.id)
+    .limit(1);
+  if (isMissingColumn(error, "types") || isMissingRelation(error)) return false;
+  if (error) throw new Error(error.message);
+  return true;
 }
 
 export async function listContactNotes(contactId: string): Promise<ContactNote[]> {
@@ -293,7 +307,7 @@ export async function getContact(id: string): Promise<Contact | null> {
     .eq("id", id)
     .eq("user_id", user.id)
     .maybeSingle();
-  return (data as Contact | null) ?? null;
+  return data ? normalizeContact(data as Contact) : null;
 }
 
 export async function listProperties(options?: { archived?: boolean }): Promise<Property[]> {
@@ -369,7 +383,17 @@ export async function searchWorkspace(query: string): Promise<{
     listProperties({ archived: true }),
   ]);
   const contactHaystack = (contact: Contact) =>
-    [contact.name, contact.phone, contact.phone_2, contact.email, contact.email_2, contact.notes]
+    [
+      contact.name,
+      contact.phone,
+      contact.phone_2,
+      contact.email,
+      contact.email_2,
+      contact.notes,
+      contact.source,
+      contact.tier,
+      ...contact.types,
+    ]
       .filter(Boolean)
       .join(" ")
       .toLowerCase();

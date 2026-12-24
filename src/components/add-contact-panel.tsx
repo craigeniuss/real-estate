@@ -6,7 +6,13 @@ import type { Group } from "@/lib/types";
 import { ContactForm } from "@/components/contact-form";
 import { Button } from "@/components/ui/button";
 
-export function AddContactPanel({ groups }: { groups: Group[] }) {
+export function AddContactPanel({
+  groups,
+  crmFieldsReady = true,
+}: {
+  groups: Group[];
+  crmFieldsReady?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const titleId = useId();
 
@@ -56,6 +62,7 @@ export function AddContactPanel({ groups }: { groups: Group[] }) {
               groups={groups}
               submitLabel="Save contact"
               idPrefix="add-contact"
+              crmFieldsReady={crmFieldsReady}
             />
           </div>
         </div>
