@@ -1,4 +1,5 @@
 import type { ContactStatus, ContactTier, ContactType, PropertyStage } from "./constants";
+import type { RecruitingStage } from "./recruiting";
 
 export type { ContactStatus, ContactTier, ContactType, PropertyStage };
 
@@ -219,4 +220,36 @@ export type PageView = {
 export type PublicLeadResult = {
   ok: boolean;
   message: string;
+};
+
+export type PublicRecruitingResult = {
+  ok: boolean;
+  message: string;
+};
+
+export type RecruitingProspect = {
+  id: string;
+  user_id: string;
+  contact_id: string;
+  stage: RecruitingStage;
+  license_status: string | null;
+  experience: string | null;
+  source: string;
+  created_at: string;
+  updated_at: string;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  contact_status: ContactStatus;
+};
+
+export type RecruitingEmailTemplate = {
+  id: string;
+  user_id: string;
+  slug: string;
+  name: string;
+  subject: string;
+  body: string;
+  created_at: string;
+  updated_at: string;
 };

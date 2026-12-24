@@ -12,6 +12,7 @@ const PROTECTED_PREFIXES = [
   "/settings",
   "/search",
   "/notifications",
+  "/recruiting/pipeline",
 ];
 
 function isProtected(pathname: string) {

@@ -21,6 +21,9 @@ export default function HomePage() {
         <Button asChild size="lg" variant="outline">
           <Link href="/p/128-oak-street">View a sample listing</Link>
         </Button>
+        <Button asChild size="lg" variant="outline">
+          <Link href="/recruiting">Join the brokerage</Link>
+        </Button>
       </div>
     </main>
   );

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Briefcase,
   Building2,
   LayoutDashboard,
   LogOut,
@@ -28,6 +29,7 @@ const NAV = [
   { href: "/automations", label: "Automations", icon: Workflow },
   { href: "/properties", label: "Properties", icon: Building2 },
   { href: "/email", label: "Email", icon: Mail },
+  { href: "/recruiting/pipeline", label: "Recruiting", icon: Briefcase },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
@@ -195,7 +197,7 @@ export function AppShell({
         <main className="min-w-0 flex-1 px-4 py-6 pb-28 md:px-8 md:pb-8">{children}</main>
       </div>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-border bg-card md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-7 border-t border-border bg-card md:hidden">
         {NAV.map((item) => {
           const Icon = item.icon;
           const active = pathname.startsWith(item.href);
