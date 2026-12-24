@@ -41,7 +41,15 @@ function friendlyAuthError(error: { message: string; code?: string }) {
       return "New accounts are turned off for this project.";
     case "email_provider_disabled":
       return "Email sign-in is turned off for this project.";
+    case "over_email_send_rate_limit":
+    case "over_request_rate_limit":
+      return "Too many reset emails for now. Wait a few minutes and try again.";
+    case "same_password":
+      return "Choose a password that is different from the current one.";
     default:
+      if (error.message === "Invalid login credentials") {
+        return "Email or password is incorrect.";
+      }
       return error.message;
   }
 }
@@ -144,6 +152,80 @@ export async function signUpWithEmailPassword(input: {
   }
 
   return { ok: true, needsConfirmation: true, email: credentials.email };
+}
+
+export async function requestPasswordReset(input: {
+  email: string;
+}): Promise<AuthActionResult> {
+  if (!isSupabaseConfigured()) {
+    return {
+      ok: false,
+      error:
+        "Supabase is not configured, so a reset email cannot be sent. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY, then enable Email auth.",
+    };
+  }
+
+  const email = normalizeEmail(input.email);
+  if (!isValidEmail(email)) {
+    return { ok: false, error: "Enter a valid email address." };
+  }
+
+  const supabase = await createClient();
+  const origin = await siteOrigin();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${origin}/auth/reset-password`,
+  });
+  if (error) {
+    return { ok: false, error: friendlyAuthError(error) };
+  }
+
+  return { ok: true };
+}
+
+export async function updatePasswordAfterReset(input: {
+  password: string;
+  confirmPassword: string;
+}): Promise<AuthActionResult> {
+  if (!isSupabaseConfigured()) {
+    return {
+      ok: false,
+      error:
+        "Supabase is not configured, so the password cannot be updated. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY, then enable Email auth.",
+    };
+  }
+
+  const password = input.password;
+  if (!password) {
+    return { ok: false, error: "Enter a new password." };
+  }
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    return {
+      ok: false,
+      error: `Use a password with at least ${MIN_PASSWORD_LENGTH} characters.`,
+    };
+  }
+  if (password !== input.confirmPassword) {
+    return { ok: false, error: "Passwords do not match." };
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return {
+      ok: false,
+      error: "This reset link is invalid or has expired. Request a new one.",
+    };
+  }
+
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    return { ok: false, error: friendlyAuthError(error) };
+  }
+
+  await supabase.auth.signOut();
+  return { ok: true };
 }
 
 export async function signOut() {

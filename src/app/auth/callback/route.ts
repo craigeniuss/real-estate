@@ -22,10 +22,31 @@ function siteOrigin(request: NextRequest) {
   return request.nextUrl.origin;
 }
 
+const RESET_PASSWORD_PATH = "/auth/reset-password";
+
 function loginRedirect(origin: string, message: string) {
   const url = new URL("/login", origin);
   url.searchParams.set("error", message);
   return NextResponse.redirect(url);
+}
+
+function safeInternalPath(value: string | null) {
+  if (!value) return null;
+  if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\")) {
+    return null;
+  }
+  return value;
+}
+
+function destinationPath(
+  request: NextRequest,
+  otpType: EmailOtpType | null,
+) {
+  const next = safeInternalPath(request.nextUrl.searchParams.get("next"));
+  if (otpType === "recovery" || next === RESET_PASSWORD_PATH) {
+    return RESET_PASSWORD_PATH;
+  }
+  return "/dashboard";
 }
 
 export async function GET(request: NextRequest) {
@@ -50,7 +71,8 @@ export async function GET(request: NextRequest) {
       ? (typeParam as EmailOtpType)
       : null;
 
-  const dashboard = NextResponse.redirect(new URL("/dashboard", origin));
+  const destination = destinationPath(request, otpType);
+  const successRedirect = NextResponse.redirect(new URL(destination, origin));
   const { url, anonKey } = getSupabaseEnv();
   const supabase = createServerClient(url, anonKey, {
     cookies: {
@@ -62,7 +84,7 @@ export async function GET(request: NextRequest) {
           request.cookies.set(name, value);
         });
         cookiesToSet.forEach(({ name, value, options }) => {
-          dashboard.cookies.set(name, value, options);
+          successRedirect.cookies.set(name, value, options);
         });
       },
     },
@@ -98,5 +120,5 @@ export async function GET(request: NextRequest) {
     return loginRedirect(origin, profile.error);
   }
 
-  return dashboard;
+  return successRedirect;
 }
