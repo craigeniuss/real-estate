@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { listingPhotoAlt } from "@/lib/listing-photo-alt";
 import type { Property, PropertyPhoto } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
 
@@ -36,7 +37,7 @@ export function PublicListingHero({
       {photo ? (
         <Image
           src={photo.url}
-          alt={photo.caption || property.address}
+          alt={listingPhotoAlt(photo, property.address, 0)}
           fill
           preload
           fetchPriority="high"
