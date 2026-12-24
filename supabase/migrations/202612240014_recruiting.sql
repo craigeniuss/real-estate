@@ -1,62 +1,9 @@
 -- Recruiting page, prospect pipeline, and recruiting email templates.
--- Run after 202612240011_email_lists.sql.
--- Adds contact status "Recruiting Prospect". Public submissions create that contact
--- and a pipeline row. Recruiting templates stay in their own table and can also be
--- copied into email_templates for Email / Marketing Manager. This migration does
--- not send email.
-
-do $$
-declare
-  conname text;
-begin
-  for conname in
-    select c.conname
-    from pg_constraint c
-    join pg_class t on t.oid = c.conrelid
-    join pg_namespace n on n.oid = t.relnamespace
-    where n.nspname = 'public'
-      and t.relname = 'contacts'
-      and c.contype = 'c'
-      and pg_get_constraintdef(c.oid) ilike '%status%'
-  loop
-    execute format('alter table public.contacts drop constraint if exists %I', conname);
-  end loop;
-end $$;
-
-alter table public.contacts
-  add constraint contacts_status_check
-  check (
-    status in (
-      'Active Clients',
-      'A',
-      'B',
-      'C',
-      'D',
-      'Past Clients',
-      'SOI',
-      'Not Right Now',
-      'Recruiting Prospect'
-    )
-  );
-
-create or replace function public.status_rank(status text)
-returns integer
-language sql
-immutable
-as $$
-  select case status
-    when 'Active Clients' then 80
-    when 'A' then 70
-    when 'B' then 60
-    when 'C' then 50
-    when 'D' then 40
-    when 'Past Clients' then 30
-    when 'SOI' then 20
-    when 'Recruiting Prospect' then 15
-    when 'Not Right Now' then 10
-    else 0
-  end;
-$$;
+-- Run after 202612240013_contact_automations.sql.
+-- Public submissions create or update a contact typed "Recruiting Prospect"
+-- and a pipeline row. Contact types come from 202612240012_contact_crm_fields.sql.
+-- Recruiting templates stay in their own table and can also be copied into
+-- email_templates for Email / Marketing Manager. This migration does not send email.
 
 create table if not exists public.recruiting_settings (
   user_id uuid primary key references auth.users (id) on delete cascade,
@@ -205,7 +152,7 @@ declare
   v_license_text text;
   v_experience_text text;
   v_note_body text;
-  v_keep_status text;
+  v_types text[];
 begin
   if length(trim(coalesce(p_name, ''))) = 0 then
     raise exception 'Name is required.';
@@ -245,10 +192,9 @@ begin
 
   if found then
     v_contact_id := existing.id;
-    if existing.status in ('Active Clients', 'Past Clients') then
-      v_keep_status := existing.status;
-    else
-      v_keep_status := 'Recruiting Prospect';
+    v_types := coalesce(existing.types, '{}');
+    if not ('Recruiting Prospect' = any (v_types)) then
+      v_types := array_append(v_types, 'Recruiting Prospect');
     end if;
 
     update public.contacts
@@ -256,21 +202,22 @@ begin
       name = coalesce(nullif(trim(p_name), ''), existing.name),
       phone = coalesce(nullif(trim(p_phone), ''), existing.phone),
       email = coalesce(nullif(v_email_norm, ''), existing.email),
-      status = v_keep_status,
+      types = v_types,
       last_touch = current_date,
       archived_at = null,
       updated_at = now()
     where id = v_contact_id;
   else
     insert into public.contacts (
-      user_id, name, status, last_touch, phone, email
+      user_id, name, status, last_touch, phone, email, types
     ) values (
       v_owner_id,
       trim(p_name),
-      'Recruiting Prospect',
+      'A',
       current_date,
       nullif(trim(p_phone), ''),
-      nullif(v_email_norm, '')
+      nullif(v_email_norm, ''),
+      array['Recruiting Prospect']::text[]
     )
     returning id into v_contact_id;
   end if;
@@ -316,7 +263,7 @@ begin
   return jsonb_build_object(
     'contact_id', v_contact_id,
     'prospect_id', v_prospect_id,
-    'status', 'Recruiting Prospect',
+    'type', 'Recruiting Prospect',
     'created', existing.id is null
   );
 end;

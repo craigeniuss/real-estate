@@ -197,7 +197,7 @@ export function AppShell({
         <main className="min-w-0 flex-1 px-4 py-6 pb-28 md:px-8 md:pb-8">{children}</main>
       </div>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-border bg-card md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-7 border-t border-border bg-card md:hidden">
         {NAV.map((item) => {
           const Icon = item.icon;
           const active = pathname.startsWith(item.href);

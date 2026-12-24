@@ -15,7 +15,7 @@ export type RecruitingReady = {
 };
 
 function missingSetupMessage() {
-  return "Run supabase/migrations/202612240012_recruiting.sql in the Supabase SQL editor, then reload.";
+  return "Run supabase/migrations/202612240014_recruiting.sql in the Supabase SQL editor, then reload.";
 }
 
 export async function recruitingTablesReady(): Promise<RecruitingReady> {

@@ -1,4 +1,4 @@
-export const RECRUITING_PROSPECT_STATUS = "Recruiting Prospect" as const;
+export const RECRUITING_PROSPECT_TYPE = "Recruiting Prospect" as const;
 
 export const RECRUITING_STAGES = [
   "New",

@@ -37,8 +37,8 @@ export default async function RecruitingPage() {
         <div>
           <h1 className="font-serif text-3xl text-primary">Recruiting</h1>
           <p className="text-muted-foreground">
-            Pipeline for agents considering the brokerage. Public interest forms create a Recruiting
-            Prospect contact.
+            Pipeline for agents considering the brokerage. Public interest forms create a contact
+            typed Recruiting Prospect.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

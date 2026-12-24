@@ -2,12 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { RECRUITING_PROSPECT_STATUS, isRecruitingStage } from "@/lib/recruiting";
+import { RECRUITING_PROSPECT_TYPE, isRecruitingStage } from "@/lib/recruiting";
 import { requireUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { displayPhone, normalizePhone } from "@/lib/phone";
 import { emailProviderConfigured, sendLeadEmail } from "@/lib/notify-agent";
 import { isValidEmail, normalizeEmail } from "@/lib/email";
+import { normalizeContactTypes } from "@/lib/contact-crm";
 import {
   applyRecruitingMergeTags,
   recruitingMergeContext,
@@ -31,6 +32,7 @@ function revalidateRecruiting(contactId?: string) {
   revalidatePath("/recruiting/pipeline");
   revalidatePath("/contacts");
   revalidatePath("/dashboard");
+  revalidatePath("/automations");
   revalidatePath("/notifications");
   if (contactId) revalidatePath(`/contacts/${contactId}`);
 }
@@ -51,7 +53,8 @@ export async function createRecruitingProspect(formData: FormData) {
     .insert({
       user_id: user.id,
       name,
-      status: RECRUITING_PROSPECT_STATUS,
+      status: "A",
+      types: normalizeContactTypes([RECRUITING_PROSPECT_TYPE]),
       last_touch: new Date().toISOString().slice(0, 10),
       phone,
       email,

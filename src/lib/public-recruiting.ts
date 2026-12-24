@@ -64,6 +64,7 @@ export async function submitRecruitingInterest(
   revalidatePath("/recruiting/pipeline");
   revalidatePath("/contacts");
   revalidatePath("/dashboard");
+  revalidatePath("/automations");
   revalidatePath("/notifications");
   return {
     ok: true,
