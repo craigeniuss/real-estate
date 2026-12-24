@@ -9,6 +9,7 @@ import {
   upcomingPropertyDeadlines,
 } from "@/lib/utils";
 import { EmptyState } from "@/components/empty-state";
+import { PropertyPhotoDropzone } from "@/components/property-photo-dropzone";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -60,6 +61,23 @@ export default async function PropertiesPage({
           </Button>
         </div>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Upload property photos</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Drag and drop images onto a property. Uploads use the existing property photo storage.
+          </p>
+        </CardHeader>
+        <CardContent>
+          <PropertyPhotoDropzone
+            properties={filtered.map((property) => ({
+              id: property.id,
+              address: property.address,
+            }))}
+          />
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

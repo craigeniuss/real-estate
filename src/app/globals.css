@@ -56,6 +56,11 @@ body {
   font-family: var(--font-sans), "Segoe UI", sans-serif;
 }
 
+html:has([data-public-listing]),
+body:has([data-public-listing]) {
+  background: #ffffff;
+}
+
 h1,
 h2,
 h3,

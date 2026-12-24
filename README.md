@@ -52,9 +52,9 @@ Keep **Allow new users to sign up** on. Keep the default email templates, includ
 
 ## Data
 
-Tables: `profiles`, `groups`, `contacts`, `contact_notes`, `properties`, `property_photos`. Contact notes are timestamped. Each contact has one primary group. Contacts, groups, and properties are scoped to the signed-in user. Public visitors can read a property, its photos, and the listing agent's public contact fields only when `public_visible` is true.
+Tables: `profiles`, `groups`, `contacts`, `contact_notes`, `properties`, `property_photos`. Contact notes are timestamped. Each contact has one primary letter group (`A`, `B`, `C`, `D`, and later letters). Contacts, groups, and properties are scoped to the signed-in user. Public visitors can read a property, its photos, and the listing agent's public contact fields only when `public_visible` is true.
 
-Property photos upload to the `property-photos` storage bucket under `{user_id}/{property_id}/...`. Agent profile photos use `{user_id}/profile/...` in the same bucket.
+Property photos upload to the `property-photos` storage bucket under `{user_id}/{property_id}/...`. The properties page and each property record accept drag-and-drop image uploads into that bucket. Agent profile photos use `{user_id}/profile/...` in the same bucket.
 
 ## Public listing inquiries
 

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { CONTACT_STATUSES, PROPERTY_STAGES } from "@/lib/constants";
+import { DEFAULT_LETTER_GROUPS, normalizeLetterGroupName } from "@/lib/groups";
 import { requireUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import type { ContactInput, ContactStatus, PropertyInput, PropertyStage } from "@/lib/types";
@@ -178,11 +179,25 @@ export async function markNotificationsRead() {
   revalidatePath("/notifications");
 }
 
+async function ownedLetterGroupName(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  rawName: string,
+  excludeId?: string,
+) {
+  const name = normalizeLetterGroupName(rawName);
+  if (!name) throw new Error("Letter groups use a single letter, such as A, B, C, or D.");
+  let query = supabase.from("groups").select("id").eq("user_id", userId).eq("name", name);
+  if (excludeId) query = query.neq("id", excludeId);
+  const { data } = await query.maybeSingle();
+  if (data) throw new Error(`Letter group ${name} already exists.`);
+  return name;
+}
+
 export async function createGroup(formData: FormData) {
   const user = await requireUser();
-  const name = String(formData.get("name") ?? "").trim();
-  if (!name) throw new Error("Group name is required.");
   const supabase = await createClient();
+  const name = await ownedLetterGroupName(supabase, user.id, String(formData.get("name") ?? ""));
   const { error } = await supabase.from("groups").insert({
     name,
     description: emptyToNull(formData.get("description")),
@@ -192,11 +207,40 @@ export async function createGroup(formData: FormData) {
   revalidateCrm();
 }
 
+export async function createDefaultLetterGroups() {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const { data, error: listError } = await supabase
+    .from("groups")
+    .select("name")
+    .eq("user_id", user.id);
+  if (listError) throw new Error(listError.message);
+  const existing = new Set(
+    (data ?? [])
+      .map((group) => normalizeLetterGroupName(group.name))
+      .filter((name): name is string => Boolean(name)),
+  );
+  const missing = DEFAULT_LETTER_GROUPS.filter((letter) => !existing.has(letter)).map((letter) => ({
+    name: letter,
+    description: `Letter group ${letter}`,
+    user_id: user.id,
+  }));
+  if (missing.length > 0) {
+    const { error } = await supabase.from("groups").insert(missing);
+    if (error) throw new Error(error.message);
+  }
+  revalidateCrm();
+}
+
 export async function renameGroup(id: string, formData: FormData) {
   const user = await requireUser();
-  const name = String(formData.get("name") ?? "").trim();
-  if (!name) throw new Error("Group name is required.");
   const supabase = await createClient();
+  const name = await ownedLetterGroupName(
+    supabase,
+    user.id,
+    String(formData.get("name") ?? ""),
+    id,
+  );
   const { error } = await supabase
     .from("groups")
     .update({
