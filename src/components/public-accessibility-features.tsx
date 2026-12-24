@@ -6,6 +6,7 @@ import {
   MoveHorizontal,
   Warehouse,
 } from "lucide-react";
+import { ListingSectionHeading } from "@/components/listing-section-heading";
 
 const FEATURES = [
   { label: "Barrier-free ground-floor access", icon: DoorOpen },
@@ -24,15 +25,12 @@ export function PublicAccessibilityFeatures() {
       aria-labelledby="accessibility-heading"
     >
       <div className="mx-auto max-w-5xl">
-        <p className="text-center text-xs font-semibold uppercase tracking-[0.18em] text-white/70">
-          Fully Accessible Home
-        </p>
-        <h2
+        <ListingSectionHeading
           id="accessibility-heading"
-          className="mt-3 text-center text-4xl font-black !text-white"
-        >
-          Accessibility Features
-        </h2>
+          eyebrow="Fully Accessible Home"
+          title="Accessibility Features"
+          tone="dark"
+        />
         <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map(({ label, icon: Icon }) => (
             <li

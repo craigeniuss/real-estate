@@ -119,10 +119,10 @@ export function PublicPaymentEstimator({
       aria-labelledby="payment-heading"
       className="mx-auto w-full max-w-3xl scroll-mt-20 scroll-mb-28 rounded-2xl border border-neutral-200 bg-neutral-50 p-5 text-left shadow-sm md:scroll-mb-0 md:p-8"
     >
-      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-neutral-500">
+      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
         Payment estimator
       </p>
-      <h2 id="payment-heading" className="mt-2 text-3xl font-black !text-black md:text-4xl">
+      <h2 id="payment-heading" className="mt-2 text-3xl font-black tracking-tight !text-black md:text-4xl">
         Estimate your monthly payment
       </h2>
       <p className="mt-2 text-sm leading-6 text-neutral-600">
@@ -170,7 +170,7 @@ export function PublicPaymentEstimator({
             step={1}
             value={downPaymentPercent}
             onChange={(event) => setDownPaymentPercent(Number(event.target.value))}
-            className="h-11 w-full accent-black"
+            className="h-11 w-full accent-primary"
           />
           <p className="text-xs leading-5 text-neutral-500">Default 20%.</p>
         </div>

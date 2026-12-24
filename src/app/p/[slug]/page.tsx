@@ -1,18 +1,26 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { ListingSectionHeading } from "@/components/listing-section-heading";
 import { RecordPublicView } from "@/components/record-public-view";
 import { PublicAccessibilityFeatures } from "@/components/public-accessibility-features";
+import { PublicAgentContact } from "@/components/public-agent-contact";
 import { PublicGallery } from "@/components/public-gallery";
 import { PublicInquiry } from "@/components/public-inquiry";
 import { PublicListingActionBar } from "@/components/public-listing-action-bar";
 import { PublicListingHero } from "@/components/public-listing-hero";
+import { PublicListingMapPanel } from "@/components/public-listing-map-panel";
 import { PublicListingNav } from "@/components/public-listing-nav";
+import { PublicNearbyCommunity } from "@/components/public-nearby-community";
 import { PublicPaymentEstimator } from "@/components/public-payment-estimator";
 import { ShareProperty } from "@/components/share-property";
 import { STAGE_LABELS } from "@/lib/constants";
 import { getPublicListing } from "@/lib/data";
-import { mapEmbed, tourEmbedUrl } from "@/lib/tour";
+import { geocodeListingAddress } from "@/lib/geocode";
+import { LISTING_BROKERAGE, LISTING_CALL_LABEL } from "@/lib/listing-contact";
+import { listingJsonLd, serializeJsonLd } from "@/lib/listing-jsonld";
+import { tourEmbedUrl } from "@/lib/tour";
 import { formatCurrency } from "@/lib/utils";
 
 const DISCLAIMER =
@@ -27,6 +35,14 @@ function listingDescription(address: string, remarks: string | null, notes: stri
   return facts ? `${address}. ${facts}.` : address;
 }
 
+async function listingOrigin() {
+  const headerList = await headers();
+  const host = headerList.get("x-forwarded-host") ?? headerList.get("host");
+  if (!host) return "";
+  const proto = headerList.get("x-forwarded-proto") ?? (host.includes("localhost") ? "http" : "https");
+  return `${proto}://${host}`;
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -37,7 +53,7 @@ export async function generateMetadata({
   if (!listing) return { title: "Listing not found" };
 
   const { property, photos, agent } = listing;
-  const title = `${property.address} | ${agent.brokerage || "INVESTable"}`;
+  const title = `${property.address} | ${agent.brokerage || LISTING_BROKERAGE}`;
   const description = listingDescription(
     property.address,
     property.remarks,
@@ -69,9 +85,10 @@ export default async function PublicPropertyPage({
   if (!listing) notFound();
 
   const { property, photos, agent } = listing;
-  const tel = agent.phone?.replace(/[^\d+]/g, "") ?? "";
-  const map = mapEmbed(property.address);
   const tour = tourEmbedUrl(property.tour_url);
+  const location = await geocodeListingAddress(property.address);
+  const origin = await listingOrigin();
+  const jsonLd = listingJsonLd({ property, photos, origin });
   const facts = [
     ["Price", property.price != null ? formatCurrency(property.price) : null],
     ["Status", STAGE_LABELS[property.stage]],
@@ -89,16 +106,23 @@ export default async function PublicPropertyPage({
 
   return (
     <div data-public-listing className="min-h-screen bg-white text-neutral-800">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+      />
       <RecordPublicView slug={property.slug} />
       <PublicListingNav address={property.address} />
       <PublicListingHero photo={photos[0]} property={property} />
       <PublicGallery photos={photos} address={property.address} />
 
-      <section id="details" className="bg-white px-4 py-16 pb-28 md:px-8 md:pb-16">
-        <div className="mx-auto grid max-w-5xl gap-12">
+      <section id="details" className="scroll-mt-16 bg-neutral-50 px-4 py-14 pb-28 md:px-8 md:py-16 md:pb-16">
+        <div className="mx-auto grid max-w-5xl gap-10">
           <div className="text-center">
-            <p className="text-3xl font-semibold text-black">{formatCurrency(property.price)}</p>
-            <p className="mt-3 text-lg text-neutral-600">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">This home</p>
+            <p className="mt-3 text-4xl font-black tracking-tight text-black md:text-5xl">
+              {formatCurrency(property.price)}
+            </p>
+            <p className="mt-3 text-lg text-neutral-600 md:text-xl">
               {property.beds ?? "—"} beds · {property.baths ?? "—"} baths ·{" "}
               {property.square_feet?.toLocaleString() ?? "—"} sq ft
             </p>
@@ -109,12 +133,12 @@ export default async function PublicPropertyPage({
 
       <PublicAccessibilityFeatures />
 
-      <section className="bg-white px-4 py-16 md:px-8">
-        <div className="mx-auto grid max-w-5xl gap-12">
+      <section className="bg-white px-4 py-14 md:px-8 md:py-16">
+        <div className="mx-auto grid max-w-5xl gap-14">
           {sellingFeatures ? (
             <section>
-              <h2 className="mb-6 text-center text-4xl font-black !text-black">Top selling features</h2>
-              <ul className="mx-auto grid max-w-3xl gap-3 text-lg leading-8">
+              <ListingSectionHeading eyebrow="Highlights" title="Top selling features" />
+              <ul className="mx-auto mt-8 grid max-w-3xl gap-3 text-base leading-7 md:text-lg md:leading-8">
                 {sellingFeatures.split(/\n+/).map((line) => (
                   <li key={line} className="border-b border-neutral-200 pb-3">
                     {line.replace(/^[-*]\s*/, "")}
@@ -125,11 +149,11 @@ export default async function PublicPropertyPage({
           ) : null}
 
           <section>
-            <h2 className="mb-6 text-center text-4xl font-black !text-black">Property details</h2>
-            <dl className="mx-auto grid max-w-3xl gap-4 sm:grid-cols-2">
+            <ListingSectionHeading eyebrow="Overview" title="Property details" />
+            <dl className="mx-auto mt-8 grid max-w-3xl gap-4 sm:grid-cols-2">
               {facts.map(([label, value]) => (
-                <div key={label} className="border-b border-neutral-200 pb-3">
-                  <dt className="text-sm uppercase tracking-wide text-neutral-500">{label}</dt>
+                <div key={label} className="rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3">
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-neutral-500">{label}</dt>
                   <dd className="mt-1 text-lg font-semibold text-black">{value}</dd>
                 </div>
               ))}
@@ -138,8 +162,8 @@ export default async function PublicPropertyPage({
 
           {remarks ? (
             <section>
-              <h2 className="mb-6 text-center text-4xl font-black !text-black">Remarks</h2>
-              <p className="mx-auto max-w-3xl whitespace-pre-wrap text-lg leading-8 text-neutral-700">
+              <ListingSectionHeading eyebrow="About" title="Remarks" />
+              <p className="mx-auto mt-8 max-w-3xl whitespace-pre-wrap text-base leading-7 text-neutral-700 md:text-lg md:leading-8">
                 {remarks}
               </p>
             </section>
@@ -147,11 +171,12 @@ export default async function PublicPropertyPage({
 
           {tour ? (
             <section>
-              <h2 className="mb-6 text-center text-4xl font-black !text-black">Tour</h2>
+              <ListingSectionHeading eyebrow="Media" title="Tour" />
               <iframe
                 title={`Tour of ${property.address}`}
                 src={tour}
-                className="aspect-video w-full"
+                className="mt-8 aspect-video w-full rounded-2xl"
+                loading="lazy"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
               />
@@ -160,59 +185,37 @@ export default async function PublicPropertyPage({
         </div>
       </section>
 
-      <section id="map" className="bg-neutral-50">
-        <iframe
-          title={`Map of ${property.address}`}
-          src={map.src}
-          className="h-80 w-full border-0 md:h-[30rem]"
-          loading="lazy"
-          referrerPolicy="no-referrer-when-downgrade"
-        />
-        {map.note ? (
-          <p className="px-4 py-3 text-center text-sm text-neutral-500">{map.note}</p>
-        ) : null}
+      <section id="map" className="scroll-mt-16 bg-neutral-50 px-4 py-14 md:px-8 md:py-16">
+        <div className="mx-auto max-w-5xl">
+          <ListingSectionHeading
+            eyebrow="Find it"
+            title="Map"
+            description="Interactive OpenStreetMap view for this listing address."
+          />
+          <div className="mt-8">
+            <PublicListingMapPanel address={property.address} location={location} />
+          </div>
+        </div>
       </section>
 
-      <section id="contact" className="bg-white px-4 py-16 pb-28 md:px-8 md:pb-16">
-        <div className="mx-auto max-w-lg text-center">
-          <h2 className="mb-2 text-4xl font-black !text-black">Contact</h2>
-          <p className="mb-8 text-lg font-medium">Feel free to contact us for more details!</p>
-          {agent.photo_url ? (
-            <div className="relative mx-auto h-24 w-24 overflow-hidden rounded-full bg-neutral-100">
-              <Image
-                src={agent.photo_url}
-                alt={agent.name || "Listing agent"}
-                fill
-                sizes="96px"
-                className="object-cover object-top"
-                unoptimized={agent.photo_url.startsWith("http://")}
-              />
+      <PublicNearbyCommunity />
+
+      <section id="contact" className="scroll-mt-16 bg-neutral-50 px-4 py-14 pb-28 md:px-8 md:py-16 md:pb-16">
+        <div className="mx-auto max-w-5xl">
+          <ListingSectionHeading
+            eyebrow="Get in touch"
+            title="Contact"
+            description="Call, email, or send a showing request for this home."
+          />
+          <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-start">
+            <PublicAgentContact photoUrl={agent.photo_url} email={agent.email} />
+            <PublicInquiry slug={property.slug} />
+          </div>
+          <div className="mx-auto mt-10 max-w-lg">
+            <p className="mb-3 text-center text-sm font-semibold text-neutral-700">Share this property</p>
+            <div className="flex justify-center">
+              <ShareProperty address={property.address} />
             </div>
-          ) : null}
-          <h3 className="mt-3 text-2xl font-bold text-black">{agent.name || "Your agent"}</h3>
-          <p className="mb-2 text-xl text-neutral-700">{agent.brokerage}</p>
-          {tel ? (
-            <p className="text-xl">
-              <a href={`tel:${tel}`} className="block leading-loose">
-                {agent.phone}
-              </a>
-            </p>
-          ) : null}
-          {agent.email ? (
-            <p className="text-xl">
-              <a href={`mailto:${agent.email}`} className="block leading-loose underline">
-                {agent.email}
-              </a>
-            </p>
-          ) : null}
-        </div>
-        <div className="mx-auto mt-10 max-w-lg text-left">
-          <PublicInquiry slug={property.slug} phone={agent.phone} />
-        </div>
-        <div className="mx-auto mt-10 max-w-lg">
-          <p className="mb-2 text-center text-sm font-semibold">Share this property</p>
-          <div className="flex justify-center">
-            <ShareProperty address={property.address} />
           </div>
         </div>
       </section>
@@ -225,15 +228,16 @@ export default async function PublicPropertyPage({
                 src={agent.logo_url}
                 alt=""
                 fill
+                loading="lazy"
                 sizes="96px"
                 className="object-contain"
                 unoptimized={agent.logo_url.startsWith("http://")}
               />
             </div>
           ) : null}
-          <p className="text-lg font-semibold">{agent.brokerage || "INVESTable"}</p>
+          <p className="text-lg font-semibold">{LISTING_BROKERAGE}</p>
           <p className="mt-2 text-sm text-white/80">
-            {[agent.name, agent.phone, agent.email].filter(Boolean).join(" · ")}
+            {["Craig Collette", LISTING_CALL_LABEL, agent.email].filter(Boolean).join(" · ")}
           </p>
           <p className="mt-8 max-w-2xl text-sm leading-6 text-white/80">{DISCLAIMER}</p>
         </div>

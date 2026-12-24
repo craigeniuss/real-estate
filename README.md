@@ -82,4 +82,6 @@ If either value is missing, the inquiry stays in the CRM notification list. Do n
 
 ## Maps
 
-Set `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` to use the Google Maps Embed API. If that key is missing, the public page uses a keyless Google Maps embed centered on the address and says so on the page. Do not commit a real key.
+Public listing pages use a keyless OpenStreetMap map through Leaflet. The page geocodes the listing address with the free U.S. Census geocoder, then OpenStreetMap Nominatim if needed. If geocoding fails, the map still loads with a surrounding-area fallback and the listing page stays up.
+
+No Google Maps or Mapbox key is required. If you later add Google Maps, put `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` in `.env.local` for local work and in the host environment (Vercel or Netlify) for deploys. Do not commit a real key. The current public map does not read that variable.

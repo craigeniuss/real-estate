@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { ListingSectionHeading } from "@/components/listing-section-heading";
 import { listingPhotoAlt } from "@/lib/listing-photo-alt";
 import type { PropertyPhoto } from "@/lib/types";
 
@@ -71,66 +72,68 @@ export function PublicGallery({
 
   return (
     <>
-      <section id="images" ref={sectionRef} className="bg-white py-16">
+      <section id="images" ref={sectionRef} className="scroll-mt-16 bg-white py-14 md:py-16">
         <div className="mx-auto max-w-5xl px-4 md:px-8">
-          <h2 className="mb-8 text-center text-4xl font-black !text-black">Images</h2>
+          <ListingSectionHeading eyebrow="Gallery" title="Images" />
         </div>
-        {photos.length === 0 || !current ? (
-          <p className="px-4 text-center text-neutral-600">Photos will appear here when they are uploaded.</p>
-        ) : (
-          <div className="mx-auto grid max-w-6xl gap-3 px-3 md:px-6">
-            <button
-              type="button"
-              className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-100 md:aspect-[16/10]"
-              onClick={() => openLightbox(active)}
-              aria-label={`Open photo: ${featuredAlt}`}
-            >
-              {galleryReady ? (
-                <Image
-                  src={current.url}
-                  alt={featuredAlt}
-                  fill
-                  loading="lazy"
-                  sizes="(min-width: 1152px) 1152px, 100vw"
-                  className="object-cover"
-                  unoptimized={photoUnoptimized(current.url)}
-                />
+        <div className="mt-8">
+          {photos.length === 0 || !current ? (
+            <p className="px-4 text-center text-neutral-600">Photos will appear here when they are uploaded.</p>
+          ) : (
+            <div className="mx-auto grid max-w-6xl gap-3 px-3 md:px-6">
+              <button
+                type="button"
+                className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-100 md:aspect-[16/10]"
+                onClick={() => openLightbox(active)}
+                aria-label={`Open photo: ${featuredAlt}`}
+              >
+                {galleryReady ? (
+                  <Image
+                    src={current.url}
+                    alt={featuredAlt}
+                    fill
+                    loading="lazy"
+                    sizes="(min-width: 1152px) 1152px, 100vw"
+                    className="object-cover"
+                    unoptimized={photoUnoptimized(current.url)}
+                  />
+                ) : null}
+              </button>
+              {photos.length > 1 ? (
+                <div className="flex gap-2 overflow-x-auto pb-1 md:grid md:grid-cols-4 md:overflow-visible lg:grid-cols-6">
+                  {photos.map((photo, index) => {
+                    const alt = listingPhotoAlt(photo, address, index);
+                    const selected = index === active;
+                    return (
+                      <button
+                        key={photo.id}
+                        type="button"
+                        className={`relative aspect-[4/3] w-24 shrink-0 overflow-hidden bg-neutral-100 md:w-auto ${
+                          selected ? "ring-2 ring-primary ring-offset-2" : "opacity-80 hover:opacity-100"
+                        }`}
+                        onClick={() => openLightbox(index)}
+                        aria-label={`Open photo: ${alt}`}
+                        aria-pressed={selected}
+                      >
+                        {galleryReady ? (
+                          <Image
+                            src={photo.url}
+                            alt={alt}
+                            fill
+                            loading="lazy"
+                            sizes="(min-width: 768px) 16vw, 96px"
+                            className="object-cover"
+                            unoptimized={photoUnoptimized(photo.url)}
+                          />
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
               ) : null}
-            </button>
-            {photos.length > 1 ? (
-              <div className="flex gap-2 overflow-x-auto pb-1 md:grid md:grid-cols-4 md:overflow-visible lg:grid-cols-6">
-                {photos.map((photo, index) => {
-                  const alt = listingPhotoAlt(photo, address, index);
-                  const selected = index === active;
-                  return (
-                    <button
-                      key={photo.id}
-                      type="button"
-                      className={`relative aspect-[4/3] w-24 shrink-0 overflow-hidden bg-neutral-100 md:w-auto ${
-                        selected ? "ring-2 ring-black ring-offset-2" : "opacity-80 hover:opacity-100"
-                      }`}
-                      onClick={() => openLightbox(index)}
-                      aria-label={`Open photo: ${alt}`}
-                      aria-pressed={selected}
-                    >
-                      {galleryReady ? (
-                        <Image
-                          src={photo.url}
-                          alt={alt}
-                          fill
-                          loading="lazy"
-                          sizes="(min-width: 768px) 16vw, 96px"
-                          className="object-cover"
-                          unoptimized={photoUnoptimized(photo.url)}
-                        />
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </div>
-            ) : null}
-          </div>
-        )}
+            </div>
+          )}
+        </div>
       </section>
 
       {open && current ? (
@@ -173,7 +176,7 @@ export function PublicGallery({
               src={current.url}
               alt={featuredAlt}
               fill
-              sizes="100vw"
+              sizes="(min-width: 1024px) 1024px, 100vw"
               className="object-contain"
               unoptimized={photoUnoptimized(current.url)}
             />

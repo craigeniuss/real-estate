@@ -25,18 +25,3 @@ export function tourEmbedUrl(raw: string | null | undefined) {
   }
   return null;
 }
-
-export function mapEmbed(address: string) {
-  const googleKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY?.trim();
-  if (googleKey) {
-    return {
-      src: `https://www.google.com/maps/embed/v1/place?key=${encodeURIComponent(googleKey)}&q=${encodeURIComponent(address)}`,
-      note: null as string | null,
-    };
-  }
-
-  return {
-    src: `https://maps.google.com/maps?q=${encodeURIComponent(address)}&z=15&output=embed`,
-    note: "No Google Maps or Mapbox key is configured, so this map uses a keyless embed centered on the address.",
-  };
-}

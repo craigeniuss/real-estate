@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { LISTING_CALL_LABEL, LISTING_CALL_TEL } from "@/lib/listing-contact";
 import { listingPhotoAlt } from "@/lib/listing-photo-alt";
 import type { Property, PropertyPhoto } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
@@ -15,9 +16,6 @@ function listingStats(beds: number | null, baths: number | null, squareFeet: num
     squareFeet != null ? `${squareFeet.toLocaleString()} sq ft` : null,
   ].filter((item): item is string => Boolean(item));
 }
-
-const HERO_CALL_LABEL = "(801) 864-1655";
-const HERO_CALL_TEL = "8018641655";
 
 export function PublicListingHero({
   photo,
@@ -52,7 +50,7 @@ export function PublicListingHero({
           <p className="inline-flex items-center rounded-full border border-white/35 bg-white/10 px-3 py-1 text-xs font-semibold tracking-wide text-white/90 backdrop-blur-sm">
             Fully Accessible Home
           </p>
-          <h1 className="mt-4 text-4xl font-semibold leading-tight !text-white md:text-6xl">{street}</h1>
+          <h1 className="mt-4 text-4xl font-black leading-tight tracking-tight !text-white md:text-6xl">{street}</h1>
           {locality ? (
             <p className="mt-2 text-lg font-medium text-white/85 md:text-2xl">{locality}</p>
           ) : null}
@@ -63,15 +61,15 @@ export function PublicListingHero({
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
             <a
               href="#showing"
-              className="inline-flex h-12 items-center justify-center rounded-md bg-white px-6 text-base font-semibold text-black hover:bg-white/90"
+              className="inline-flex h-12 items-center justify-center rounded-md bg-primary px-6 text-base font-semibold text-primary-foreground hover:bg-primary-hover"
             >
               Schedule a Showing
             </a>
             <a
-              href={`tel:${HERO_CALL_TEL}`}
+              href={`tel:${LISTING_CALL_TEL}`}
               className="inline-flex h-12 items-center justify-center rounded-md border border-white/70 bg-black/25 px-6 text-base font-semibold text-white backdrop-blur-sm hover:bg-white/10"
             >
-              Call {HERO_CALL_LABEL}
+              Call {LISTING_CALL_LABEL}
             </a>
           </div>
         </div>
