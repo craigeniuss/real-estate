@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { RecordPublicView } from "@/components/record-public-view";
 import { PublicGallery } from "@/components/public-gallery";
 import { PublicInquiry } from "@/components/public-inquiry";
+import { PublicListingActionBar } from "@/components/public-listing-action-bar";
 import { PublicListingHero } from "@/components/public-listing-hero";
 import { PublicListingNav } from "@/components/public-listing-nav";
 import { ShareProperty } from "@/components/share-property";
@@ -163,7 +164,7 @@ export default async function PublicPropertyPage({
         ) : null}
       </section>
 
-      <section id="contact" className="bg-white px-4 py-16 md:px-8">
+      <section id="contact" className="bg-white px-4 py-16 pb-28 md:px-8 md:pb-16">
         <div className="mx-auto max-w-lg text-center">
           <h2 className="mb-2 text-4xl font-black !text-black">Contact</h2>
           <p className="mb-8 text-lg font-medium">Feel free to contact us for more details!</p>
@@ -207,7 +208,7 @@ export default async function PublicPropertyPage({
         </div>
       </section>
 
-      <footer className="bg-black px-4 py-12 text-center text-white md:px-8">
+      <footer className="bg-black px-4 py-12 pb-28 text-center text-white md:px-8 md:pb-12">
         <div className="mx-auto flex max-w-3xl flex-col items-center">
           {agent.logo_url ? (
             <div className="relative mb-4 h-16 w-24">
@@ -228,6 +229,7 @@ export default async function PublicPropertyPage({
           <p className="mt-8 max-w-2xl text-sm leading-6 text-white/80">{DISCLAIMER}</p>
         </div>
       </footer>
+      <PublicListingActionBar />
     </div>
   );
 }

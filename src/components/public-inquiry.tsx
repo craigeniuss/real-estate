@@ -15,19 +15,19 @@ export function PublicInquiry({
   const tel = phone?.replace(/[^\d+]/g, "") ?? "";
 
   useEffect(() => {
-    function openShowingForm() {
-      if (window.location.hash === "#showing") {
-        setIntent("showing");
-        document.getElementById("showing")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
+    function openLeadForm() {
+      const hash = window.location.hash;
+      if (hash !== "#showing" && hash !== "#info") return;
+      setIntent(hash === "#info" ? "info" : "showing");
+      document.getElementById("showing")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
-    openShowingForm();
-    window.addEventListener("hashchange", openShowingForm);
-    return () => window.removeEventListener("hashchange", openShowingForm);
+    openLeadForm();
+    window.addEventListener("hashchange", openLeadForm);
+    return () => window.removeEventListener("hashchange", openLeadForm);
   }, []);
 
   return (
-    <div id="showing" className="grid scroll-mt-20 gap-4">
+    <div id="showing" className="grid scroll-mt-20 scroll-mb-28 gap-4 md:scroll-mb-0">
       <div>
         <div className="flex flex-wrap justify-center gap-2">
           <Button type="button" onClick={() => setIntent("showing")}>
