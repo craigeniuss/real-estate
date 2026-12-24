@@ -72,13 +72,17 @@ export async function updateSession(request: NextRequest) {
 
   const code = request.nextUrl.searchParams.get("code");
   const tokenHash = request.nextUrl.searchParams.get("token_hash");
-  if (
-    (code || tokenHash) &&
-    pathname !== "/auth/callback" &&
-    !pathname.startsWith("/auth/callback/")
-  ) {
+  const isAuthCallback =
+    pathname === "/auth/callback" || pathname.startsWith("/auth/callback/");
+  const isResetPassword =
+    pathname === "/auth/reset-password" ||
+    pathname.startsWith("/auth/reset-password/");
+  if ((code || tokenHash) && !isAuthCallback) {
     const callbackUrl = request.nextUrl.clone();
     callbackUrl.pathname = "/auth/callback";
+    if (isResetPassword) {
+      callbackUrl.searchParams.set("next", "/auth/reset-password");
+    }
     return NextResponse.redirect(callbackUrl);
   }
 

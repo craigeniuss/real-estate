@@ -9,11 +9,17 @@ function firstParam(value: string | string[] | undefined) {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string | string[] }>;
+  searchParams: Promise<{
+    error?: string | string[];
+    reset?: string | string[];
+  }>;
 }) {
   const configured = isSupabaseConfigured();
   const params = await searchParams;
   const error = firstParam(params.error)?.trim() || null;
+  const reset = firstParam(params.reset)?.trim() || null;
+  const notice =
+    reset === "updated" ? "Password updated. Sign in with your new password." : null;
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-12">
@@ -27,7 +33,11 @@ export default async function LoginPage({
               NEXT_PUBLIC_SUPABASE_ANON_KEY are added and Email auth is enabled.
             </p>
           ) : null}
-          <LoginForm configured={configured} initialError={error} />
+          <LoginForm
+            configured={configured}
+            initialError={error}
+            initialNotice={notice}
+          />
         </CardContent>
       </Card>
     </main>
