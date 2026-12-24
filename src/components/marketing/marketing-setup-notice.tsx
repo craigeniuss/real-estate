@@ -2,8 +2,8 @@ export function MarketingSetupNotice({ emailReady }: { emailReady: boolean }) {
   return (
     <p className="rounded-md border border-foreground bg-muted px-3 py-2 text-sm text-foreground">
       {emailReady
-        ? "Marketing campaigns need the new marketing SQL. Run supabase/migrations/202612240012_marketing.sql, then refresh."
-        : "Marketing uses Email lists, subscribers, tags, and templates. Run the Email SQL, then supabase/migrations/202612240012_marketing.sql, then refresh."}
+        ? "Marketing campaigns need the new marketing SQL. Run supabase/migrations/202612240013_marketing.sql, then refresh."
+        : "Marketing uses Email lists, subscribers, tags, and templates. Run the Email SQL, then supabase/migrations/202612240013_marketing.sql, then refresh."}
     </p>
   );
 }

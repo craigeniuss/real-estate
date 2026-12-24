@@ -123,9 +123,13 @@ export async function syncMarketingAudienceFromCrm() {
   for (const contact of contacts) {
     const email = contact.email && isValidEmail(contact.email) ? contact.email : contact.email_2;
     if (!email || !isValidEmail(email)) continue;
-    if (contact.status !== "SOI" && contact.status !== "Past Clients") continue;
+    const types = contact.types ?? [];
+    const isSoi = contact.status === "SOI" || types.includes("SOI");
+    const isPastClient = contact.status === "Past Clients" || types.includes("Past Client");
+    if (!isSoi && !isPastClient) continue;
     const subscriberId = await ensureSubscriber(contact.name, email);
-    await addListMember(contact.status === "SOI" ? soiListId : pastListId, subscriberId);
+    if (isSoi) await addListMember(soiListId, subscriberId);
+    if (isPastClient) await addListMember(pastListId, subscriberId);
   }
 
   revalidateMarketing();

@@ -1,7 +1,7 @@
 -- Marketing Manager campaigns, plus a category on the existing Email templates.
 -- Reuses email_lists, email_subscribers, email_tags, and email_templates from
 -- 202612240011_email_lists.sql. Does not drop or replace those tables.
--- Run after 202612240011_email_lists.sql.
+-- Run after 202612240011_email_lists.sql and 202612240012_contact_crm_fields.sql.
 -- Paste this into the Supabase SQL editor for the hosted project and run it.
 
 alter table public.email_templates
