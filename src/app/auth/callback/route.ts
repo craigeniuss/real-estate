@@ -82,7 +82,7 @@ export async function GET(request: NextRequest) {
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) {
-      return loginRedirect(origin, "Sign-in did not complete. Request a new link.");
+      return loginRedirect(origin, "Sign-in did not complete. Try signing in again.");
     }
   }
 
@@ -90,7 +90,7 @@ export async function GET(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return loginRedirect(origin, "Sign-in did not complete. Request a new link.");
+    return loginRedirect(origin, "Sign-in did not complete. Try signing in again.");
   }
 
   const profile = await upsertProfileForUser(supabase, user);

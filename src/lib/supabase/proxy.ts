@@ -22,6 +22,10 @@ function isLoginRoute(pathname: string) {
   return pathname === "/login" || pathname.startsWith("/login/");
 }
 
+function isServerAction(request: NextRequest) {
+  return request.method === "POST" && request.headers.has("next-action");
+}
+
 export async function updateSession(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
 
@@ -78,7 +82,7 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(callbackUrl);
   }
 
-  if (isLoginRoute(pathname) && user) {
+  if (isLoginRoute(pathname) && user && !isServerAction(request)) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
