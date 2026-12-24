@@ -1,18 +1,37 @@
 import Image from "next/image";
+import { headers } from "next/headers";
 import { saveProfile, uploadBrokerageLogo, uploadProfilePhoto } from "@/lib/actions";
 import { getProfile } from "@/lib/data";
+import { getGrokbotConnection, readShownGrokbotKey } from "@/lib/grokbot";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/field";
+import { GrokbotSettings } from "@/components/grokbot-settings";
 
 export default async function SettingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ saved?: string }>;
+  searchParams: Promise<{ saved?: string; grokbot?: string }>;
 }) {
-  const { saved } = await searchParams;
+  const { saved, grokbot } = await searchParams;
   const profile = await getProfile();
+  let connection = null;
+  let shownKey: string | null = null;
+  let grokbotError: string | null = null;
+  try {
+    connection = await getGrokbotConnection();
+    shownKey = grokbot === "connected" ? await readShownGrokbotKey() : null;
+  } catch (error) {
+    grokbotError =
+      error instanceof Error
+        ? error.message
+        : "Grokbot settings need the latest database migration.";
+  }
+  const headerStore = await headers();
+  const host = headerStore.get("x-forwarded-host") || headerStore.get("host") || "localhost:3000";
+  const proto = headerStore.get("x-forwarded-proto") || "http";
+  const origin = `${proto}://${host}`;
 
   return (
     <div className="grid gap-6">
@@ -111,6 +130,25 @@ export default async function SettingsPage({
           </form>
         </CardContent>
       </Card>
+      {grokbotError ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Grokbot</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground">
+              Run the Grokbot SQL migration before connecting. {grokbotError}
+            </p>
+          </CardContent>
+        </Card>
+      ) : (
+        <GrokbotSettings
+          connection={connection}
+          shownKey={shownKey}
+          origin={origin}
+          status={grokbot}
+        />
+      )}
     </div>
   );
 }

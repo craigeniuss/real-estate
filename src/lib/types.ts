@@ -59,6 +59,13 @@ export type Property = {
   earnest_money: number | null;
   commissions: string | null;
   tour_url: string | null;
+  property_type: string | null;
+  year_built: number | null;
+  lot_size: string | null;
+  garage_spaces: number | null;
+  hoa_fee: number | null;
+  top_selling_features: string | null;
+  remarks: string | null;
   public_visible: boolean;
   archived_at: string | null;
   created_at: string;
@@ -112,6 +119,13 @@ export type PropertyInput = {
   earnest_money: number | null;
   commissions: string | null;
   tour_url: string | null;
+  property_type: string | null;
+  year_built: number | null;
+  lot_size: string | null;
+  garage_spaces: number | null;
+  hoa_fee: number | null;
+  top_selling_features: string | null;
+  remarks: string | null;
   public_visible: boolean;
 };
 

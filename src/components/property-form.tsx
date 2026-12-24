@@ -78,6 +78,42 @@ export function PropertyForm({
           defaultValue={property?.square_feet ?? ""}
         />
       </Field>
+      <Field label="Property type" htmlFor="property_type">
+        <Input
+          id="property_type"
+          name="property_type"
+          placeholder="Single family, condo, townhome"
+          defaultValue={property?.property_type ?? ""}
+        />
+      </Field>
+      <Field label="Year built" htmlFor="year_built">
+        <Input
+          id="year_built"
+          name="year_built"
+          type="number"
+          defaultValue={property?.year_built ?? ""}
+        />
+      </Field>
+      <Field label="Lot size" htmlFor="lot_size">
+        <Input
+          id="lot_size"
+          name="lot_size"
+          placeholder="0.16 acre"
+          defaultValue={property?.lot_size ?? ""}
+        />
+      </Field>
+      <Field label="Garage spaces" htmlFor="garage_spaces">
+        <Input
+          id="garage_spaces"
+          name="garage_spaces"
+          type="number"
+          step="0.5"
+          defaultValue={property?.garage_spaces ?? ""}
+        />
+      </Field>
+      <Field label="HOA fee" htmlFor="hoa_fee">
+        <Input id="hoa_fee" name="hoa_fee" type="number" defaultValue={property?.hoa_fee ?? ""} />
+      </Field>
       <Field label="ERTS / BBA expiration" htmlFor="erts_bba_expiration">
         <Input
           id="erts_bba_expiration"
@@ -150,6 +186,20 @@ export function PropertyForm({
             placeholder="YouTube, Vimeo, or Matterport link"
             defaultValue={property?.tour_url ?? ""}
           />
+        </Field>
+      </div>
+      <div className="md:col-span-2">
+        <Field label="Top selling features" htmlFor="top_selling_features">
+          <Textarea
+            id="top_selling_features"
+            name="top_selling_features"
+            defaultValue={property?.top_selling_features ?? ""}
+          />
+        </Field>
+      </div>
+      <div className="md:col-span-2">
+        <Field label="Remarks" htmlFor="remarks">
+          <Textarea id="remarks" name="remarks" defaultValue={property?.remarks ?? ""} />
         </Field>
       </div>
       <div className="md:col-span-2">

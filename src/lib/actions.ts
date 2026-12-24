@@ -83,6 +83,13 @@ function readProperty(formData: FormData): PropertyInput {
     earnest_money: numberOrNull(formData.get("earnest_money")),
     commissions: emptyToNull(formData.get("commissions")),
     tour_url: emptyToNull(formData.get("tour_url")),
+    property_type: emptyToNull(formData.get("property_type")),
+    year_built: numberOrNull(formData.get("year_built")),
+    lot_size: emptyToNull(formData.get("lot_size")),
+    garage_spaces: numberOrNull(formData.get("garage_spaces")),
+    hoa_fee: numberOrNull(formData.get("hoa_fee")),
+    top_selling_features: emptyToNull(formData.get("top_selling_features")),
+    remarks: emptyToNull(formData.get("remarks")),
     public_visible: formData.get("public_visible") === "on",
   };
 }
