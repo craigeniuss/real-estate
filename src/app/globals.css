@@ -61,6 +61,12 @@ body:has([data-public-listing]) {
   background: #ffffff;
 }
 
+@media (max-width: 767px) {
+  html:has([data-public-listing]) {
+    scroll-padding-bottom: 7rem;
+  }
+}
+
 [data-public-listing] {
   --background: #ffffff;
   --card: #ffffff;

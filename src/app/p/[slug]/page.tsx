@@ -2,9 +2,13 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { RecordPublicView } from "@/components/record-public-view";
+import { PublicAccessibilityFeatures } from "@/components/public-accessibility-features";
 import { PublicGallery } from "@/components/public-gallery";
 import { PublicInquiry } from "@/components/public-inquiry";
+import { PublicListingActionBar } from "@/components/public-listing-action-bar";
+import { PublicListingHero } from "@/components/public-listing-hero";
 import { PublicListingNav } from "@/components/public-listing-nav";
+import { PublicPaymentEstimator } from "@/components/public-payment-estimator";
 import { ShareProperty } from "@/components/share-property";
 import { STAGE_LABELS } from "@/lib/constants";
 import { getPublicListing } from "@/lib/data";
@@ -87,11 +91,10 @@ export default async function PublicPropertyPage({
     <div data-public-listing className="min-h-screen bg-white text-neutral-800">
       <RecordPublicView slug={property.slug} />
       <PublicListingNav address={property.address} />
-      <div className="h-12" />
-
+      <PublicListingHero photo={photos[0]} property={property} />
       <PublicGallery photos={photos} address={property.address} />
 
-      <section id="details" className="bg-white px-4 py-16 md:px-8">
+      <section id="details" className="bg-white px-4 py-16 pb-28 md:px-8 md:pb-16">
         <div className="mx-auto grid max-w-5xl gap-12">
           <div className="text-center">
             <p className="text-3xl font-semibold text-black">{formatCurrency(property.price)}</p>
@@ -100,7 +103,14 @@ export default async function PublicPropertyPage({
               {property.square_feet?.toLocaleString() ?? "—"} sq ft
             </p>
           </div>
+          <PublicPaymentEstimator price={property.price} hoaFee={property.hoa_fee} />
+        </div>
+      </section>
 
+      <PublicAccessibilityFeatures />
+
+      <section className="bg-white px-4 py-16 md:px-8">
+        <div className="mx-auto grid max-w-5xl gap-12">
           {sellingFeatures ? (
             <section>
               <h2 className="mb-6 text-center text-4xl font-black !text-black">Top selling features</h2>
@@ -163,7 +173,7 @@ export default async function PublicPropertyPage({
         ) : null}
       </section>
 
-      <section id="contact" className="bg-white px-4 py-16 md:px-8">
+      <section id="contact" className="bg-white px-4 py-16 pb-28 md:px-8 md:pb-16">
         <div className="mx-auto max-w-lg text-center">
           <h2 className="mb-2 text-4xl font-black !text-black">Contact</h2>
           <p className="mb-8 text-lg font-medium">Feel free to contact us for more details!</p>
@@ -207,7 +217,7 @@ export default async function PublicPropertyPage({
         </div>
       </section>
 
-      <footer className="bg-black px-4 py-12 text-center text-white md:px-8">
+      <footer className="bg-black px-4 py-12 pb-28 text-center text-white md:px-8 md:pb-12">
         <div className="mx-auto flex max-w-3xl flex-col items-center">
           {agent.logo_url ? (
             <div className="relative mb-4 h-16 w-24">
@@ -228,6 +238,7 @@ export default async function PublicPropertyPage({
           <p className="mt-8 max-w-2xl text-sm leading-6 text-white/80">{DISCLAIMER}</p>
         </div>
       </footer>
+      <PublicListingActionBar />
     </div>
   );
 }
