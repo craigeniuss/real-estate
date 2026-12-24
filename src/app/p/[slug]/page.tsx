@@ -246,6 +246,11 @@ export default async function PublicPropertyPage({
           <p className="mt-2 text-sm text-white/80">
             {["Craig Collette", LISTING_CALL_LABEL, agent.email].filter(Boolean).join(" · ")}
           </p>
+          <p className="mt-4 text-sm">
+            <a href="/recruiting" className="underline">
+              Careers: join the brokerage
+            </a>
+          </p>
           <p className="mt-8 max-w-2xl text-sm leading-6 text-white/80">{DISCLAIMER}</p>
         </div>
       </footer>

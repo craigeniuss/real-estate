@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Briefcase,
   Building2,
   LayoutDashboard,
   LogOut,
@@ -28,6 +29,7 @@ const NAV = [
   { href: "/automations", label: "Automations", icon: Workflow },
   { href: "/properties", label: "Properties", icon: Building2 },
   { href: "/email", label: "Email", icon: Mail },
+  { href: "/recruiting/pipeline", label: "Recruiting", icon: Briefcase },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 

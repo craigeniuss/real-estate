@@ -57,7 +57,9 @@ body {
 }
 
 html:has([data-public-listing]),
-body:has([data-public-listing]) {
+body:has([data-public-listing]),
+html:has([data-public-recruiting]),
+body:has([data-public-recruiting]) {
   background: #ffffff;
 }
 
@@ -67,7 +69,8 @@ body:has([data-public-listing]) {
   }
 }
 
-[data-public-listing] {
+[data-public-listing],
+[data-public-recruiting] {
   --background: #ffffff;
   --card: #ffffff;
   --muted: #f4f4f4;
@@ -98,14 +101,26 @@ body:has([data-email]) {
 
 [data-public-listing] h1,
 [data-public-listing] h2,
-[data-public-listing] h3 {
+[data-public-listing] h3,
+[data-public-recruiting] h1,
+[data-public-recruiting] h2,
+[data-public-recruiting] h3 {
   color: inherit;
   font-family: var(--font-sans), "Segoe UI", sans-serif;
 }
 
+[data-public-recruiting] h1,
+[data-public-recruiting] h2 {
+  color: var(--primary);
+  font-family: var(--font-serif), Georgia, serif;
+}
+
 [data-public-listing] input,
 [data-public-listing] textarea,
-[data-public-listing] select {
+[data-public-listing] select,
+[data-public-recruiting] input,
+[data-public-recruiting] textarea,
+[data-public-recruiting] select {
   background: #ffffff;
 }
 

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { Mail, Phone } from "lucide-react";
 import {
   LISTING_AGENT_BIO,
@@ -52,6 +53,13 @@ export function PublicAgentContact({
           <h3 className="mt-1 text-2xl font-black text-black md:text-3xl">{LISTING_AGENT_NAME}</h3>
           <p className="mt-2 text-base leading-7 text-neutral-700">{LISTING_AGENT_BIO}</p>
           <p className="mt-3 text-sm font-medium text-neutral-500">{LISTING_BROKERAGE}</p>
+          <p className="mt-3 text-sm leading-6 text-neutral-700">
+            Considering a move?{" "}
+            <Link href="/recruiting" className="font-semibold text-primary underline">
+              See why agents join this brokerage
+            </Link>
+            .
+          </p>
           <div className="mt-5 grid gap-3">
             <a
               href={`tel:${LISTING_CALL_TEL}`}
