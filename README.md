@@ -5,7 +5,7 @@ Real estate CRM and property management: contacts, follow-ups, transaction deadl
 ## Stack
 
 - Next.js App Router, Tailwind CSS, shadcn-style UI
-- Supabase Auth (email OTP), Postgres, and Storage
+- Supabase Auth (email magic link), Postgres, and Storage
 
 ## Run locally
 
@@ -17,7 +17,7 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-If the Supabase env vars are empty, the app still boots. `/login` and `/login/verify` stay reviewable and show a setup message. Email OTP is the only way into the CRM; there is no sample-workspace bypass. Public pages at `/p/[slug]` stay open without login.
+If the Supabase env vars are empty, the app still boots. `/login` stays reviewable and shows a setup message. Email magic link is the only way into the CRM; there is no sample-workspace bypass. Public pages at `/p/[slug]` stay open without login.
 
 ## Environment variables
 
@@ -34,20 +34,19 @@ The anon key is meant for the browser. Access is enforced with Row Level Securit
 
 1. Create a project at [https://supabase.com](https://supabase.com).
 2. Run `supabase/migrations/202612230001_init.sql`, then `supabase/migrations/202612230002_contact_notes.sql`, then `supabase/migrations/202612230003_public_listings.sql`, then `supabase/migrations/202612230004_finishing.sql`, in the SQL editor.
-3. Enable email login: **Authentication → Providers → Email**. A live deploy must have Email auth on. Login does not require an SMS provider.
-4. Edit **Authentication → Email Templates**. Add `{{ .Token }}` to both **Magic link or OTP** and **Confirm sign up** so the app can send a 6-digit code. If a template still includes only a magic link, the verify screen cannot complete sign-in from the code.
-5. Add your site URL under **Authentication → URL Configuration**.
-6. Copy the project URL and anon key into the env vars above.
-7. Restart the dev server.
+3. Enable email login: **Authentication → Providers → Email**. A live deploy must have Email auth on. Login does not require an SMS provider or a custom email template.
+4. Under **Authentication → URL Configuration**, set **Site URL** to the deployed site, for example `https://your-site.example`. Add the same deployed origin as a **Redirect URL**. Also add `https://your-site.example/auth/callback` so the default magic-link email can return to the app. For local development, set Site URL to `http://localhost:3000` and add `http://localhost:3000/auth/callback`.
+5. Copy the project URL and anon key into the env vars above.
+6. Restart the dev server.
 
-After a successful OTP login, the app creates or updates the agent's `profiles` row and opens the dashboard. Fill in name, phone, email, and brokerage on **Profile** so public listing pages can show agent contact. Profile phone is a listing contact field; sign-in does not set or require it.
+The free plan can keep the default **Magic link** and **Confirm signup** emails. Those messages already include a sign-in link. Do not add `{{ .Token }}`. After the user opens the link, the app creates or updates the agent's `profiles` row and opens the dashboard. Fill in name, phone, email, and brokerage on **Profile** so public listing pages can show agent contact. Profile phone is a listing contact field; sign-in does not set or require it.
 
 ## App routes
 
 | Route | Access |
 | --- | --- |
-| `/login`, `/login/verify` | Public |
-| `/dashboard`, `/contacts`, `/groups`, `/properties`, `/settings` | Signed-in agent, email OTP only |
+| `/login`, `/auth/callback` | Public |
+| `/dashboard`, `/contacts`, `/groups`, `/properties`, `/settings` | Signed-in agent, email magic link only |
 | `/p/[slug]` | Public when `public_visible` is true |
 
 ## Data

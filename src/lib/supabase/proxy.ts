@@ -66,14 +66,19 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(redirectUrl);
   }
 
-  // Server actions POST back to the page that called them. After email OTP
-  // verification the session already exists, so redirecting that POST away
-  // from /login/verify drops the profile setup and the client sees an
-  // unexpected response. Let the action finish; the form then goes to the dashboard.
-  const isServerAction =
-    request.method === "POST" && request.headers.has("next-action");
+  const code = request.nextUrl.searchParams.get("code");
+  const tokenHash = request.nextUrl.searchParams.get("token_hash");
+  if (
+    (code || tokenHash) &&
+    pathname !== "/auth/callback" &&
+    !pathname.startsWith("/auth/callback/")
+  ) {
+    const callbackUrl = request.nextUrl.clone();
+    callbackUrl.pathname = "/auth/callback";
+    return NextResponse.redirect(callbackUrl);
+  }
 
-  if (isLoginRoute(pathname) && user && !isServerAction) {
+  if (isLoginRoute(pathname) && user) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
