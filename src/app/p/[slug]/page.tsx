@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { RecordPublicView } from "@/components/record-public-view";
+import { PublicAccessibilityFeatures } from "@/components/public-accessibility-features";
 import { PublicGallery } from "@/components/public-gallery";
 import { PublicInquiry } from "@/components/public-inquiry";
 import { PublicListingActionBar } from "@/components/public-listing-action-bar";
@@ -101,7 +102,13 @@ export default async function PublicPropertyPage({
               {property.square_feet?.toLocaleString() ?? "—"} sq ft
             </p>
           </div>
+        </div>
+      </section>
 
+      <PublicAccessibilityFeatures />
+
+      <section className="bg-white px-4 py-16 md:px-8">
+        <div className="mx-auto grid max-w-5xl gap-12">
           {sellingFeatures ? (
             <section>
               <h2 className="mb-6 text-center text-4xl font-black !text-black">Top selling features</h2>
