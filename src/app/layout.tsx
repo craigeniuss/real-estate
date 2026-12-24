@@ -14,7 +14,7 @@ const serif = Fraunces({
 
 export const metadata: Metadata = {
   title: "INVESTable",
-  description: "Real estate CRM and property management.",
+  description: "Craig Collette with Equity Real Estate – Prosper Group. Public listings, buyer alerts, and seller home values.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

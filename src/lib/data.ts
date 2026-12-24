@@ -19,6 +19,8 @@ import type {
   Property,
   PropertyPhoto,
   PublicListing,
+  PublicSite,
+  PublicSiteListing,
   Notification,
   PageView,
 } from "@/lib/types";
@@ -510,5 +512,104 @@ export async function getPublicListing(slug: string): Promise<PublicListing | nu
       photo_url: agent?.photo_url ?? null,
       logo_url: agent?.logo_url ?? null,
     },
+  };
+}
+
+function demoPublicSite(): PublicSite {
+  const state = getDemoState();
+  const sold = state.properties.filter((property) => property.stage === "sold" && !property.archived_at);
+  const listings: PublicSiteListing[] = state.properties
+    .filter((property) => property.public_visible && !property.archived_at)
+    .map((property) => {
+      const photo = state.photos
+        .filter((item) => item.property_id === property.id)
+        .sort((a, b) => a.order - b.order)[0];
+      return {
+        slug: property.slug,
+        address: property.address,
+        price: property.price,
+        beds: property.beds,
+        baths: property.baths,
+        square_feet: property.square_feet,
+        photo_url: photo?.url ?? null,
+      };
+    });
+  return {
+    agent: {
+      name: state.profile.name,
+      phone: state.profile.phone,
+      email: state.profile.email,
+      brokerage: state.profile.brokerage,
+      photo_url: state.profile.photo_url ?? null,
+      logo_url: state.profile.logo_url ?? null,
+    },
+    homes_sold: sold.length,
+    sales_volume: sold.reduce((sum, property) => sum + (property.price ?? 0), 0),
+    listings,
+  };
+}
+
+export async function getPublicSite(): Promise<PublicSite> {
+  if (!isSupabaseConfigured()) {
+    return demoPublicSite();
+  }
+
+  const supabase = await createClient();
+  const { data: site } = await supabase.rpc("get_public_site");
+  const payload = (site ?? {}) as {
+    agent?: PublicSite["agent"] | null;
+    homes_sold?: number | null;
+    sales_volume?: number | null;
+  };
+
+  const { data: properties } = await supabase
+    .from("properties")
+    .select("id, slug, address, price, beds, baths, square_feet")
+    .eq("public_visible", true)
+    .is("archived_at", null)
+    .order("updated_at", { ascending: false });
+
+  const propertyIds = (properties ?? []).map((property) => property.id as string);
+  const photosByProperty = new Map<string, string>();
+  if (propertyIds.length > 0) {
+    const { data: photos } = await supabase
+      .from("property_photos")
+      .select("property_id, url, order")
+      .in("property_id", propertyIds)
+      .order("order");
+    for (const photo of photos ?? []) {
+      const propertyId = photo.property_id as string;
+      if (!photosByProperty.has(propertyId)) {
+        photosByProperty.set(propertyId, photo.url as string);
+      }
+    }
+  }
+
+  let agent = payload.agent ?? null;
+  if (!agent && properties && properties.length > 0) {
+    const listing = await getPublicListing((properties[0] as { slug: string }).slug);
+    agent = listing?.agent ?? null;
+  }
+
+  return {
+    agent: {
+      name: agent?.name ?? null,
+      phone: agent?.phone ?? null,
+      email: agent?.email ?? null,
+      brokerage: agent?.brokerage ?? null,
+      photo_url: agent?.photo_url ?? null,
+      logo_url: agent?.logo_url ?? null,
+    },
+    homes_sold: Number(payload.homes_sold ?? 0) || 0,
+    sales_volume: Number(payload.sales_volume ?? 0) || 0,
+    listings: (properties ?? []).map((property) => ({
+      slug: property.slug as string,
+      address: property.address as string,
+      price: property.price == null ? null : Number(property.price),
+      beds: property.beds == null ? null : Number(property.beds),
+      baths: property.baths == null ? null : Number(property.baths),
+      square_feet: property.square_feet == null ? null : Number(property.square_feet),
+      photo_url: photosByProperty.get(property.id as string) ?? null,
+    })),
   };
 }

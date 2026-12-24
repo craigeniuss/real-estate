@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 const BASE_LINKS = [
@@ -28,9 +29,14 @@ export function PublicListingNav({
   return (
     <header className="fixed top-0 z-40 w-full bg-black text-white">
       <div className="flex items-center justify-between gap-3 px-4 py-3 md:px-8">
-        <a href="#top" className="truncate text-sm font-semibold uppercase tracking-wide md:text-base">
-          {address}
-        </a>
+        <div className="flex min-w-0 items-center gap-3">
+          <Link href="/" className="shrink-0 text-xs font-semibold uppercase tracking-wide text-white/80 hover:text-white">
+            Home
+          </Link>
+          <a href="#top" className="truncate text-sm font-semibold uppercase tracking-wide md:text-base">
+            {address}
+          </a>
+        </div>
         <button
           type="button"
           className="rounded p-1 md:hidden"

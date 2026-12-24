@@ -199,6 +199,23 @@ export type PublicListing = {
   agent: Pick<Profile, "name" | "phone" | "email" | "brokerage" | "photo_url" | "logo_url">;
 };
 
+export type PublicSiteListing = {
+  slug: string;
+  address: string;
+  price: number | null;
+  beds: number | null;
+  baths: number | null;
+  square_feet: number | null;
+  photo_url: string | null;
+};
+
+export type PublicSite = {
+  agent: Pick<Profile, "name" | "phone" | "email" | "brokerage" | "photo_url" | "logo_url">;
+  homes_sold: number;
+  sales_volume: number;
+  listings: PublicSiteListing[];
+};
+
 export type Notification = {
   id: string;
   user_id: string;

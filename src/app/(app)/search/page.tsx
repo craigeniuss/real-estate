@@ -51,6 +51,7 @@ export default async function SearchPage({
               <p className="font-semibold">{contact.name}</p>
               <p className="text-sm text-muted-foreground">
                 {contact.status}
+                {contact.source ? ` · ${contact.source}` : ""}
                 {contact.archived_at ? " · Archived" : ""}
                 {contact.phone ? ` · ${contact.phone}` : ""}
               </p>
