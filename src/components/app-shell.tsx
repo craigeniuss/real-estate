@@ -6,6 +6,7 @@ import {
   Building2,
   LayoutDashboard,
   LogOut,
+  Mail,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
@@ -24,6 +25,7 @@ const NAV = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/contacts", label: "Contacts", icon: Users },
   { href: "/properties", label: "Properties", icon: Building2 },
+  { href: "/email", label: "Email", icon: Mail },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
@@ -191,7 +193,7 @@ export function AppShell({
         <main className="min-w-0 flex-1 px-4 py-6 pb-28 md:px-8 md:pb-8">{children}</main>
       </div>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-border bg-card md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-card md:hidden">
         {NAV.map((item) => {
           const Icon = item.icon;
           const active = pathname.startsWith(item.href);

@@ -79,6 +79,23 @@ body:has([data-public-listing]) {
   color: #262626;
 }
 
+html:has([data-email]),
+body:has([data-email]) {
+  background: #ffffff;
+}
+
+[data-email] {
+  --background: #ffffff;
+  --card: #ffffff;
+  --muted: #f4f4f4;
+  --muted-foreground: #525252;
+  --border: #d4d4d4;
+  --input: #cfcfcf;
+  --primary-foreground: #ffffff;
+  background: #ffffff;
+  color: #1e1e1e;
+}
+
 [data-public-listing] h1,
 [data-public-listing] h2,
 [data-public-listing] h3 {
