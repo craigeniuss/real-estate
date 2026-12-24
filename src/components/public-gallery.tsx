@@ -4,11 +4,6 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import type { PropertyPhoto } from "@/lib/types";
 
-function splitAddress(address: string) {
-  const [street, ...rest] = address.split(",").map((part) => part.trim());
-  return { street: street || address, locality: rest.join(", ") };
-}
-
 export function PublicGallery({
   photos,
   address,
@@ -19,7 +14,6 @@ export function PublicGallery({
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState(false);
   const current = photos[active];
-  const { street, locality } = splitAddress(address);
 
   useEffect(() => {
     if (!open) return;
@@ -36,42 +30,6 @@ export function PublicGallery({
 
   return (
     <>
-      <section id="top" className="relative min-h-[80vh] overflow-hidden bg-black text-white">
-        {current ? (
-          <Image
-            src={current.url}
-            alt={current.caption || address}
-            fill
-            priority
-            sizes="100vw"
-            className="object-cover"
-            unoptimized={current.url.startsWith("data:") || current.url.startsWith("http://")}
-          />
-        ) : null}
-        <div className="absolute inset-0 bg-black/25" />
-        <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
-          <h1 className="text-3xl font-semibold uppercase tracking-wider !text-white drop-shadow md:text-6xl">
-            {street}
-          </h1>
-          {locality ? (
-            <p className="mt-2 text-xl font-semibold uppercase tracking-wider text-white drop-shadow md:text-4xl">
-              {locality}
-            </p>
-          ) : null}
-        </div>
-        <a
-          href="#images"
-          className="absolute bottom-8 left-1/2 -translate-x-1/2 text-white hover:opacity-75"
-          aria-label="Scroll to images"
-        >
-          <svg className="h-8 w-8" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none">
-            <circle cx="12" cy="12" r="10" />
-            <polyline points="8 12 12 16 16 12" />
-            <line x1="12" y1="8" x2="12" y2="16" />
-          </svg>
-        </a>
-      </section>
-
       <section id="images" className="bg-white py-16">
         <div className="mx-auto max-w-5xl px-4 md:px-8">
           <h2 className="mb-8 text-center text-4xl font-black !text-black">Images</h2>

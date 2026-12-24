@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { RecordPublicView } from "@/components/record-public-view";
 import { PublicGallery } from "@/components/public-gallery";
 import { PublicInquiry } from "@/components/public-inquiry";
+import { PublicListingHero } from "@/components/public-listing-hero";
 import { PublicListingNav } from "@/components/public-listing-nav";
 import { ShareProperty } from "@/components/share-property";
 import { STAGE_LABELS } from "@/lib/constants";
@@ -87,8 +88,7 @@ export default async function PublicPropertyPage({
     <div data-public-listing className="min-h-screen bg-white text-neutral-800">
       <RecordPublicView slug={property.slug} />
       <PublicListingNav address={property.address} />
-      <div className="h-12" />
-
+      <PublicListingHero photo={photos[0]} property={property} />
       <PublicGallery photos={photos} address={property.address} />
 
       <section id="details" className="bg-white px-4 py-16 md:px-8">
