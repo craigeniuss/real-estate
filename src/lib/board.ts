@@ -1,20 +1,4 @@
 import { CONTACT_STATUSES, PROPERTY_STAGES, type ContactStatus, type PropertyStage } from "@/lib/constants";
-import { formatGroupLabel } from "@/lib/groups";
-
-export const BOARD_GROUP_COLORS = [
-  "#579bfc",
-  "#00c875",
-  "#fdab3d",
-  "#e2445c",
-  "#a25ddc",
-  "#037f4c",
-  "#ff642e",
-  "#007eb5",
-  "#ff5ac4",
-  "#784bd1",
-  "#9cd326",
-  "#cab641",
-] as const;
 
 export const CONTACT_STATUS_COLORS: Record<ContactStatus, string> = {
   "Active Clients": "#00c875",
@@ -44,14 +28,6 @@ export const PUBLIC_LISTING_COLORS = {
   private: "#c4c4c4",
 } as const;
 
-export function letterGroupColor(name: string, index: number) {
-  const letter = name.trim().toUpperCase();
-  if (/^[A-Z]$/.test(letter)) {
-    return BOARD_GROUP_COLORS[(letter.charCodeAt(0) - 65) % BOARD_GROUP_COLORS.length];
-  }
-  return BOARD_GROUP_COLORS[index % BOARD_GROUP_COLORS.length];
-}
-
 export function contactStatusColor(status: ContactStatus) {
   return CONTACT_STATUS_COLORS[status] ?? "#c4c4c4";
 }
@@ -62,15 +38,6 @@ export function propertyStageColor(stage: PropertyStage) {
 
 export function isContactStatus(value: string): value is ContactStatus {
   return (CONTACT_STATUSES as readonly string[]).includes(value);
-}
-
-export function contactLetterGroupLabel(
-  groupId: string | null | undefined,
-  groups: { id: string; name: string }[],
-) {
-  if (!groupId) return null;
-  const group = groups.find((item) => item.id === groupId);
-  return group ? formatGroupLabel(group.name) : null;
 }
 
 export function isPropertyStage(value: string): value is PropertyStage {

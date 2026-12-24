@@ -11,22 +11,17 @@ import {
   updateContactBoardNote,
   updateContactField,
 } from "@/lib/actions";
-import {
-  contactLetterGroupLabel,
-  contactStatusColor,
-  letterGroupColor,
-} from "@/lib/board";
+import { contactStatusColor } from "@/lib/board";
 import { CONTACT_STATUSES, type ContactStatus } from "@/lib/constants";
-import { formatGroupLabel } from "@/lib/groups";
-import type { ContactBoardItem, Group } from "@/lib/types";
+import type { ContactBoardItem } from "@/lib/types";
 import { formatDate, todayIso } from "@/lib/utils";
 import {
   AddItemRow,
   BoardCell,
   GroupHeaderRow,
   LinkPickerCell,
-  MergedStatusCell,
   NotesCell,
+  StatusCell,
   TextCell,
 } from "@/components/board/inline-editors";
 
@@ -34,7 +29,7 @@ const COLUMN_STORAGE_KEY = "investable.contacts.board.columns";
 
 const DEFAULT_COLUMNS = [
   { key: "name", label: "Contact", width: "board-item-col" },
-  { key: "status", label: "Status", width: "w-[14rem]" },
+  { key: "status", label: "Status", width: "w-[11rem]" },
   { key: "notes", label: "Notes", width: "w-[14rem]" },
   { key: "properties", label: "Properties", width: "w-[16rem]" },
   { key: "relationships", label: "Relationships", width: "w-[14rem]" },
@@ -48,12 +43,6 @@ const DEFAULT_COLUMNS = [
 
 type ColumnKey = (typeof DEFAULT_COLUMNS)[number]["key"];
 type Column = (typeof DEFAULT_COLUMNS)[number];
-
-function letterGroupCellColor(groupId: string | null, groups: Group[]) {
-  const groupIndex = groups.findIndex((group) => group.id === groupId);
-  const group = groupIndex >= 0 ? groups[groupIndex] : null;
-  return group ? letterGroupColor(group.name, groupIndex) : "#676879";
-}
 
 function isColumnKey(value: string): value is ColumnKey {
   return DEFAULT_COLUMNS.some((column) => column.key === value);
@@ -111,14 +100,12 @@ function getServerColumnOrderSnapshot() {
 
 export function ContactsBoard({
   contacts,
-  groups,
   properties,
   allContacts,
   hideEmptyGroups = false,
   linksReady = true,
 }: {
   contacts: ContactBoardItem[];
-  groups: Group[];
   properties: { id: string; address: string }[];
   allContacts: { id: string; name: string }[];
   hideEmptyGroups?: boolean;
@@ -260,7 +247,6 @@ export function ContactsBoard({
                 key={section.id}
                 section={section}
                 columns={columns}
-                groups={groups}
                 properties={properties}
                 allContacts={allContacts}
                 today={today}
@@ -292,7 +278,6 @@ export function ContactsBoard({
 function ContactGroup({
   section,
   columns,
-  groups,
   properties,
   allContacts,
   today,
@@ -308,7 +293,6 @@ function ContactGroup({
     items: ContactBoardItem[];
   };
   columns: Column[];
-  groups: Group[];
   properties: { id: string; address: string }[];
   allContacts: { id: string; name: string }[];
   today: string;
@@ -334,7 +318,6 @@ function ContactGroup({
               key={`${section.id}-${contact.id}`}
               contact={contact}
               columns={columns}
-              groups={groups}
               properties={properties}
               allContacts={allContacts}
               today={today}
@@ -359,7 +342,6 @@ function ContactGroup({
 function ContactRow({
   contact,
   columns,
-  groups,
   properties,
   allContacts,
   today,
@@ -369,7 +351,6 @@ function ContactRow({
 }: {
   contact: ContactBoardItem;
   columns: Column[];
-  groups: Group[];
   properties: { id: string; address: string }[];
   allContacts: { id: string; name: string }[];
   today: string;
@@ -413,27 +394,15 @@ function ContactRow({
               </div>
             ) : null}
             {column.key === "status" ? (
-              <MergedStatusCell
-                status={contact.status}
-                letterGroupId={contact.group_id ?? ""}
-                letterGroupLabel={contactLetterGroupLabel(contact.group_id, groups)}
-                letterGroupColor={letterGroupCellColor(contact.group_id, groups)}
+              <StatusCell
+                value={contact.status}
                 label={`Status for ${contact.name}`}
-                statusOptions={CONTACT_STATUSES.map((status) => ({
+                options={CONTACT_STATUSES.map((status) => ({
                   value: status,
                   label: status,
                   color: contactStatusColor(status),
                 }))}
-                letterGroupOptions={[
-                  { value: "", label: "Ungrouped", color: "#676879" },
-                  ...groups.map((group, groupIndex) => ({
-                    value: group.id,
-                    label: formatGroupLabel(group.name),
-                    color: letterGroupColor(group.name, groupIndex),
-                  })),
-                ]}
-                onSaveStatus={(value) => onSave(contact.id, "status", value)}
-                onSaveLetterGroup={(value) => onSave(contact.id, "group_id", value)}
+                onSave={(value) => onSave(contact.id, "status", value)}
               />
             ) : null}
             {column.key === "notes" ? (
