@@ -21,6 +21,7 @@ import {
   StatusCell,
   TextCell,
 } from "@/components/board/inline-editors";
+import { CustomColumnCell } from "@/components/board/custom-column-cell";
 
 const COLUMNS = [
   { key: "address", label: "Property", width: "board-item-col" },
@@ -42,14 +43,18 @@ export function PropertiesBoard({
   hideEmptyGroups = false,
   customColumns = [],
   customValues = {},
+  customFileUrls = {},
   customColumnsReady = true,
+  customColumnTypesReady = true,
 }: {
   properties: Property[];
   photos: Record<string, PhotoSummary>;
   hideEmptyGroups?: boolean;
   customColumns?: BoardCustomColumn[];
   customValues?: Record<string, Record<string, string>>;
+  customFileUrls?: Record<string, Record<string, string>>;
   customColumnsReady?: boolean;
+  customColumnTypesReady?: boolean;
 }) {
   const router = useRouter();
   const tableColumns = COLUMNS.length + customColumns.length + 1;
@@ -72,6 +77,12 @@ export function PropertiesBoard({
       {!customColumnsReady ? (
         <p className="border-b border-[#d0d4e4] bg-white px-3 py-2 text-sm text-[#676879]">
           Extra columns need the new board column tables. Run the SQL from this change, then refresh.
+        </p>
+      ) : null}
+      {customColumnsReady && !customColumnTypesReady ? (
+        <p className="border-b border-[#d0d4e4] bg-white px-3 py-2 text-sm text-[#676879]">
+          Column types need the new board column SQL. Existing text columns still work. Run the SQL
+          from this change, then refresh.
         </p>
       ) : null}
       <div className="overflow-x-auto">
@@ -107,8 +118,9 @@ export function PropertiesBoard({
               ))}
               <AddColumnHeader
                 ready={customColumnsReady}
-                onAdd={async (name) => {
-                  await createBoardColumn("properties", name);
+                typesReady={customColumnTypesReady}
+                onAdd={async (name, type) => {
+                  await createBoardColumn("properties", name, type);
                   router.refresh();
                 }}
               />
@@ -122,6 +134,7 @@ export function PropertiesBoard({
                 photos={photos}
                 customColumns={customColumns}
                 customValues={customValues}
+                customFileUrls={customFileUrls}
                 tableColumns={tableColumns}
                 onSave={save}
                 onCustomSave={async (propertyId, columnId, value) => {
@@ -149,6 +162,7 @@ function PropertyGroup({
   photos,
   customColumns,
   customValues,
+  customFileUrls,
   tableColumns,
   onSave,
   onCustomSave,
@@ -158,6 +172,7 @@ function PropertyGroup({
   photos: Record<string, PhotoSummary>;
   customColumns: BoardCustomColumn[];
   customValues: Record<string, Record<string, string>>;
+  customFileUrls: Record<string, Record<string, string>>;
   tableColumns: number;
   onSave: (id: string, field: Parameters<typeof updatePropertyField>[1], value: string) => Promise<void>;
   onCustomSave: (propertyId: string, columnId: string, value: string) => Promise<void>;
@@ -317,9 +332,13 @@ function PropertyGroup({
                 </BoardCell>
                 {customColumns.map((column) => (
                   <BoardCell key={column.id} className="w-[10rem]">
-                    <TextCell
+                    <CustomColumnCell
+                      type={column.type}
                       value={rowValues[column.id] ?? ""}
                       label={`${column.name} for ${property.address}`}
+                      columnId={column.id}
+                      rowId={property.id}
+                      fileUrl={customFileUrls[property.id]?.[column.id]}
                       onSave={(value) => onCustomSave(property.id, column.id, value)}
                     />
                   </BoardCell>

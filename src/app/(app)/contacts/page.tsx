@@ -109,7 +109,9 @@ export default async function ContactsPage({
         linksReady={extras.linksReady}
         customColumns={customColumns.columns}
         customValues={customColumns.values}
+        customFileUrls={customColumns.fileUrls}
         customColumnsReady={customColumns.ready}
+        customColumnTypesReady={customColumns.typesReady}
       />
     </div>
   );

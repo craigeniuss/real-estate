@@ -71,7 +71,9 @@ export default async function PropertiesPage({
         hideEmptyGroups={Boolean(stageFilter)}
         customColumns={customColumns.columns}
         customValues={customColumns.values}
+        customFileUrls={customColumns.fileUrls}
         customColumnsReady={customColumns.ready}
+        customColumnTypesReady={customColumns.typesReady}
       />
 
       <div className="rounded-lg border border-[#d0d4e4] bg-white p-4">

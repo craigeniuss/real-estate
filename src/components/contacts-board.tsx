@@ -13,7 +13,7 @@ import {
   updateContactBoardNote,
   updateContactField,
 } from "@/lib/actions";
-import { contactStatusColor, customColumnKey } from "@/lib/board";
+import { contactStatusColor, customColumnKey, type BoardColumnType } from "@/lib/board";
 import { CONTACT_STATUSES, type ContactStatus } from "@/lib/constants";
 import type { BoardCustomColumn, ContactBoardItem } from "@/lib/types";
 import { formatDate, todayIso } from "@/lib/utils";
@@ -27,6 +27,7 @@ import {
   StatusCell,
   TextCell,
 } from "@/components/board/inline-editors";
+import { CustomColumnCell } from "@/components/board/custom-column-cell";
 
 const COLUMN_STORAGE_KEY = "investable.contacts.board.columns";
 
@@ -50,6 +51,7 @@ type Column = {
   label: string;
   width: string;
   customId?: string;
+  customType?: BoardColumnType;
 };
 
 function allColumns(customColumns: BoardCustomColumn[]): Column[] {
@@ -60,6 +62,7 @@ function allColumns(customColumns: BoardCustomColumn[]): Column[] {
       label: column.name,
       width: "w-[10rem]",
       customId: column.id,
+      customType: column.type,
     })),
   ];
 }
@@ -122,7 +125,9 @@ export function ContactsBoard({
   linksReady = true,
   customColumns = [],
   customValues = {},
+  customFileUrls = {},
   customColumnsReady = true,
+  customColumnTypesReady = true,
 }: {
   contacts: ContactBoardItem[];
   properties: { id: string; address: string }[];
@@ -131,7 +136,9 @@ export function ContactsBoard({
   linksReady?: boolean;
   customColumns?: BoardCustomColumn[];
   customValues?: Record<string, Record<string, string>>;
+  customFileUrls?: Record<string, Record<string, string>>;
   customColumnsReady?: boolean;
+  customColumnTypesReady?: boolean;
 }) {
   const router = useRouter();
   const today = todayIso();
@@ -210,6 +217,12 @@ export function ContactsBoard({
           Extra columns need the new board column tables. Run the SQL from this change, then refresh.
         </p>
       ) : null}
+      {customColumnsReady && !customColumnTypesReady ? (
+        <p className="border-b border-[#d0d4e4] bg-white px-3 py-2 text-sm text-[#676879]">
+          Column types need the new board column SQL. Existing text columns still work. Run the SQL
+          from this change, then refresh.
+        </p>
+      ) : null}
       <p className="border-b border-[#e6e9ef] px-3 py-2 text-xs text-[#676879]">
         Drag a column header to change the board order.
       </p>
@@ -274,8 +287,9 @@ export function ContactsBoard({
               ))}
               <AddColumnHeader
                 ready={customColumnsReady}
-                onAdd={async (name) => {
-                  const created = await createBoardColumn("contacts", name);
+                typesReady={customColumnTypesReady}
+                onAdd={async (name, type) => {
+                  const created = await createBoardColumn("contacts", name, type);
                   persist([
                     ...columns,
                     {
@@ -283,6 +297,7 @@ export function ContactsBoard({
                       label: created.name,
                       width: "w-[10rem]",
                       customId: created.id,
+                      customType: created.type,
                     },
                   ]);
                   router.refresh();
@@ -297,6 +312,7 @@ export function ContactsBoard({
                 section={section}
                 columns={columns}
                 customValues={customValues}
+                customFileUrls={customFileUrls}
                 properties={properties}
                 allContacts={allContacts}
                 today={today}
@@ -334,6 +350,7 @@ function ContactGroup({
   section,
   columns,
   customValues,
+  customFileUrls,
   properties,
   allContacts,
   today,
@@ -352,6 +369,7 @@ function ContactGroup({
   };
   columns: Column[];
   customValues: Record<string, Record<string, string>>;
+  customFileUrls: Record<string, Record<string, string>>;
   properties: { id: string; address: string }[];
   allContacts: { id: string; name: string }[];
   today: string;
@@ -380,6 +398,7 @@ function ContactGroup({
               contact={contact}
               columns={columns}
               customValues={customValues[contact.id] ?? {}}
+              customFileUrls={customFileUrls[contact.id] ?? {}}
               properties={properties}
               allContacts={allContacts}
               today={today}
@@ -406,6 +425,7 @@ function ContactRow({
   contact,
   columns,
   customValues,
+  customFileUrls,
   properties,
   allContacts,
   today,
@@ -417,6 +437,7 @@ function ContactRow({
   contact: ContactBoardItem;
   columns: Column[];
   customValues: Record<string, string>;
+  customFileUrls: Record<string, string>;
   properties: { id: string; address: string }[];
   allContacts: { id: string; name: string }[];
   today: string;
@@ -576,9 +597,13 @@ function ContactRow({
               />
             ) : null}
             {column.customId ? (
-              <TextCell
+              <CustomColumnCell
+                type={column.customType ?? "text"}
                 value={customValues[column.customId] ?? ""}
                 label={`${column.label} for ${contact.name}`}
+                columnId={column.customId}
+                rowId={contact.id}
+                fileUrl={customFileUrls[column.customId]}
                 onSave={(value) => onCustomSave(contact.id, column.customId as string, value)}
               />
             ) : null}

@@ -120,12 +120,15 @@ export type BoardCustomColumn = {
   id: string;
   name: string;
   position: number;
+  type: import("./board").BoardColumnType;
 };
 
 export type BoardCustomColumns = {
   ready: boolean;
+  typesReady: boolean;
   columns: BoardCustomColumn[];
   values: Record<string, Record<string, string>>;
+  fileUrls: Record<string, Record<string, string>>;
 };
 
 export type ContactInput = {

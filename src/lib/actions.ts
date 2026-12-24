@@ -6,11 +6,19 @@ import {
   CONTACT_BOARD_FIELDS,
   CONTACT_RELATIONSHIPS,
   PROPERTY_BOARD_FIELDS,
+  isBoardColumnType,
   isBoardKind,
+  normalizeBoardColumnType,
+  type BoardColumnType,
   type BoardKind,
   type ContactBoardField,
   type PropertyBoardField,
 } from "@/lib/board";
+import {
+  BOARD_COLUMN_FILE_BUCKET,
+  parseBoardColumnFile,
+} from "@/lib/board-column-files";
+import { normalizeBoardColumnValue } from "@/lib/board-column-values";
 import { parseContactImportCsv } from "@/lib/contact-import";
 import { CONTACT_STATUSES, PROPERTY_STAGES } from "@/lib/constants";
 import { DEFAULT_LETTER_GROUPS, normalizeLetterGroupName } from "@/lib/groups";
@@ -1165,10 +1173,40 @@ function normalizeColumnName(value: string) {
   return name;
 }
 
-export async function createBoardColumn(board: BoardKind, name: string) {
+function isMissingBoardColumnType(error: { code?: string; message?: string } | null) {
+  if (!error) return false;
+  const message = error.message ?? "";
+  return (
+    error.code === "42703" ||
+    error.code === "PGRST204" ||
+    /could not find the 'type' column|column .*type.* does not exist/i.test(message)
+  );
+}
+
+function missingBoardTables(error: { code?: string; message?: string } | null) {
+  if (!error) return false;
+  const message = error.message ?? "";
+  return (
+    error.code === "42P01" ||
+    error.code === "PGRST205" ||
+    /does not exist|schema cache|could not find the table/i.test(message)
+  );
+}
+
+async function removeBoardColumnFile(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  stored: string | null | undefined,
+) {
+  const file = parseBoardColumnFile(stored ?? "");
+  if (!file) return;
+  await supabase.storage.from(BOARD_COLUMN_FILE_BUCKET).remove([file.path]);
+}
+
+export async function createBoardColumn(board: BoardKind, name: string, type: BoardColumnType = "text") {
   const user = await requireUser();
   if (!isBoardKind(board)) throw new Error("That board cannot have extra columns.");
   const columnName = normalizeColumnName(name);
+  const columnType = isBoardColumnType(type) ? type : "text";
   const supabase = await createClient();
   const { data: existing, error: existingError } = await supabase
     .from("board_columns")
@@ -1176,11 +1214,7 @@ export async function createBoardColumn(board: BoardKind, name: string) {
     .eq("user_id", user.id)
     .eq("board", board);
   if (existingError) {
-    if (
-      existingError.code === "42P01" ||
-      existingError.code === "PGRST205" ||
-      /does not exist|schema cache|could not find the table/i.test(existingError.message)
-    ) {
+    if (missingBoardTables(existingError)) {
       throw new Error("Extra columns need the new board column tables. Run the SQL from this change, then refresh.");
     }
     throw new Error(existingError.message);
@@ -1190,27 +1224,49 @@ export async function createBoardColumn(board: BoardKind, name: string) {
   }
   const nextPosition =
     (existing ?? []).reduce((max, column) => Math.max(max, Number(column.position ?? 0)), -1) + 1;
-  const { data, error } = await supabase
+  const typedInsert = await supabase
     .from("board_columns")
     .insert({
       user_id: user.id,
       board,
       name: columnName,
       position: nextPosition,
+      type: columnType,
     })
-    .select("id, name, position")
+    .select("id, name, position, type")
     .single();
+  let data = typedInsert.data;
+  let error = typedInsert.error;
+  if (isMissingBoardColumnType(error)) {
+    if (columnType !== "text") {
+      throw new Error("Column types need the new board column SQL. Run the SQL from this change, then refresh.");
+    }
+    const fallback = await supabase
+      .from("board_columns")
+      .insert({
+        user_id: user.id,
+        board,
+        name: columnName,
+        position: nextPosition,
+      })
+      .select("id, name, position")
+      .single();
+    data = fallback.data ? { ...fallback.data, type: "text" } : null;
+    error = fallback.error;
+  }
   if (error) {
     if (error.code === "23505") {
       throw new Error(`A column named ${columnName} already exists on this board.`);
     }
     throw new Error(error.message);
   }
+  if (!data) throw new Error("Could not add that column.");
   revalidateBoard(board);
   return {
     id: data.id as string,
     name: data.name as string,
     position: Number(data.position ?? nextPosition),
+    type: normalizeBoardColumnType(data.type),
   };
 }
 
@@ -1223,14 +1279,28 @@ export async function updateBoardColumnValue(
   const user = await requireUser();
   if (!isBoardKind(board)) throw new Error("That board cannot have extra columns.");
   const supabase = await createClient();
-  const { data: column } = await supabase
+  const typed = await supabase
     .from("board_columns")
-    .select("id, board")
+    .select("id, board, type")
     .eq("id", columnId)
     .eq("user_id", user.id)
     .eq("board", board)
     .maybeSingle();
+  let column = typed.data;
+  if (isMissingBoardColumnType(typed.error)) {
+    const fallback = await supabase
+      .from("board_columns")
+      .select("id, board")
+      .eq("id", columnId)
+      .eq("user_id", user.id)
+      .eq("board", board)
+      .maybeSingle();
+    column = fallback.data ? { ...fallback.data, type: "text" } : null;
+  } else if (typed.error) {
+    throw new Error(typed.error.message);
+  }
   if (!column) throw new Error("Column not found.");
+  const columnType = normalizeBoardColumnType(column.type);
 
   if (board === "contacts") {
     await ownedContact(supabase, rowId, user.id);
@@ -1238,7 +1308,26 @@ export async function updateBoardColumnValue(
     await ownedPropertyId(supabase, rowId, user.id);
   }
 
-  const text = value.trim();
+  const { data: previous } = await supabase
+    .from("board_column_values")
+    .select("value")
+    .eq("column_id", columnId)
+    .eq("row_id", rowId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  const text = normalizeBoardColumnValue(columnType, value, {
+    userId: user.id,
+    columnId,
+    rowId,
+  });
+  if (columnType === "file") {
+    const previousFile = parseBoardColumnFile((previous?.value as string | null) ?? "");
+    const nextFile = parseBoardColumnFile(text);
+    if (previousFile && previousFile.path !== nextFile?.path) {
+      await removeBoardColumnFile(supabase, previous?.value as string | null);
+    }
+  }
   if (!text) {
     const { error } = await supabase
       .from("board_column_values")

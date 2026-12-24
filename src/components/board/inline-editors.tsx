@@ -2,6 +2,11 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
+import {
+  BOARD_COLUMN_TYPE_LABELS,
+  BOARD_COLUMN_TYPES,
+  type BoardColumnType,
+} from "@/lib/board";
 import { cn } from "@/lib/utils";
 
 export function BoardCell({
@@ -454,19 +459,35 @@ export function AddItemRow({
 
 export function AddColumnHeader({
   ready = true,
+  typesReady = true,
   onAdd,
 }: {
   ready?: boolean;
-  onAdd: (name: string) => Promise<void>;
+  typesReady?: boolean;
+  onAdd: (name: string, type: BoardColumnType) => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
+  const [type, setType] = useState<BoardColumnType>("text");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const rootRef = useRef<HTMLTableCellElement>(null);
 
   useEffect(() => {
     if (open) inputRef.current?.focus();
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    function onPointer(event: MouseEvent) {
+      if (!rootRef.current?.contains(event.target as Node)) {
+        setOpen(false);
+        setError(null);
+      }
+    }
+    window.addEventListener("mousedown", onPointer);
+    return () => window.removeEventListener("mousedown", onPointer);
   }, [open]);
 
   async function submit() {
@@ -475,8 +496,9 @@ export function AddColumnHeader({
     setPending(true);
     setError(null);
     try {
-      await onAdd(next);
+      await onAdd(next, typesReady ? type : "text");
       setName("");
+      setType("text");
       setOpen(false);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not add that column.");
@@ -486,10 +508,10 @@ export function AddColumnHeader({
   }
 
   return (
-    <th className="h-9 w-[10rem] border-b border-r-0 border-[#e6e9ef] px-2 font-semibold">
+    <th ref={rootRef} className="relative h-9 w-[10rem] border-b border-r-0 border-[#e6e9ef] px-2 font-semibold">
       {open ? (
         <form
-          className="flex items-center gap-1"
+          className="absolute right-0 top-0 z-40 w-56 rounded-md border border-[#d0d4e4] bg-white p-2 shadow-lg"
           onSubmit={(event) => {
             event.preventDefault();
             void submit();
@@ -504,21 +526,55 @@ export function AddColumnHeader({
             onKeyDown={(event) => {
               if (event.key === "Escape") {
                 setName("");
+                setType("text");
                 setError(null);
                 setOpen(false);
               }
             }}
             placeholder="Column name"
             aria-label="New column name"
-            className="h-7 min-w-0 flex-1 rounded border border-[#d0d4e4] bg-white px-1 text-xs font-normal normal-case tracking-normal text-[#323338] outline-none"
+            className="h-8 w-full rounded border border-[#d0d4e4] bg-white px-2 text-xs font-normal normal-case tracking-normal text-[#323338] outline-none"
           />
-          <button
-            type="submit"
-            disabled={pending || !name.trim()}
-            className="rounded px-1 text-[10px] text-[#323338] hover:bg-[#e6e9ef] disabled:text-[#c5c7d0]"
-          >
-            Add
-          </button>
+          {typesReady ? (
+            <select
+              value={type}
+              disabled={pending}
+              onChange={(event) => setType(event.target.value as BoardColumnType)}
+              aria-label="New column type"
+              className="mt-2 h-8 w-full rounded border border-[#d0d4e4] bg-white px-2 text-xs font-normal normal-case tracking-normal text-[#323338] outline-none"
+            >
+              {BOARD_COLUMN_TYPES.map((option) => (
+                <option key={option} value={option}>
+                  {BOARD_COLUMN_TYPE_LABELS[option]}
+                </option>
+              ))}
+            </select>
+          ) : null}
+          <div className="mt-2 flex items-center justify-end gap-1">
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => {
+                setName("");
+                setType("text");
+                setError(null);
+                setOpen(false);
+              }}
+              className="rounded px-2 py-1 text-[10px] font-normal normal-case tracking-normal text-[#676879] hover:bg-[#e6e9ef]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={pending || !name.trim()}
+              className="rounded bg-[#0073ea] px-2 py-1 text-[10px] font-semibold normal-case tracking-normal text-white disabled:bg-[#c5c7d0]"
+            >
+              Add
+            </button>
+          </div>
+          {error ? (
+            <p className="mt-1 text-[10px] font-normal normal-case tracking-normal text-[#e2445c]">{error}</p>
+          ) : null}
         </form>
       ) : (
         <button
@@ -531,7 +587,6 @@ export function AddColumnHeader({
           + Add column
         </button>
       )}
-      {error ? <p className="mt-1 text-[10px] font-normal normal-case tracking-normal text-[#e2445c]">{error}</p> : null}
     </th>
   );
 }
