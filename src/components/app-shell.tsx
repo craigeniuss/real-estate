@@ -44,7 +44,7 @@ export function AppShell({
       <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 md:px-8">
           <Link href="/dashboard" className="font-serif text-xl text-primary">
-            Investable
+            INVESTable
           </Link>
           <form action="/search" className="hidden min-w-0 flex-1 md:block">
             <input

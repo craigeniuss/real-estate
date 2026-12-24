@@ -28,7 +28,7 @@ export async function generateMetadata({
   if (!listing) return { title: "Listing not found" };
 
   const { property, photos, agent } = listing;
-  const title = `${property.address} | ${agent.brokerage || "Investable"}`;
+  const title = `${property.address} | ${agent.brokerage || "INVESTable"}`;
   const description = listingDescription(
     property.address,
     property.notes,
@@ -95,7 +95,7 @@ export default async function PublicPropertyPage({
               />
             </div>
           ) : null}
-          <p className="truncate font-serif text-2xl text-[#16344a]">{agent.brokerage || "Investable"}</p>
+          <p className="truncate font-serif text-2xl text-[#16344a]">{agent.brokerage || "INVESTable"}</p>
         </div>
         {tel ? (
           <a href={`tel:${tel}`} className="text-sm font-semibold text-[#0f6b5c]">
@@ -227,7 +227,7 @@ export default async function PublicPropertyPage({
                   />
                 </div>
               ) : null}
-              <p className="font-serif text-xl">{agent.brokerage || "Investable"}</p>
+              <p className="font-serif text-xl">{agent.brokerage || "INVESTable"}</p>
             </div>
             <p className="text-sm text-[#3d4c5c]">
               {[agent.name, agent.phone, agent.email].filter(Boolean).join(" · ")}

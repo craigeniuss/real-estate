@@ -13,7 +13,7 @@ const serif = Fraunces({
 });
 
 export const metadata: Metadata = {
-  title: "Investable",
+  title: "INVESTable",
   description: "Real estate CRM and property management.",
 };
 

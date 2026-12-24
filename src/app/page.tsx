@@ -4,8 +4,8 @@ import { Button } from "@/components/ui/button";
 export default function HomePage() {
   return (
     <main className="mx-auto flex min-h-screen max-w-3xl flex-col justify-center px-6 py-16">
-      <p className="text-sm font-semibold uppercase tracking-[0.18em] text-accent">
-        Investable
+      <p className="text-sm font-semibold tracking-[0.18em] text-accent">
+        INVESTable
       </p>
       <h1 className="mt-3 font-serif text-4xl leading-tight text-primary md:text-5xl">
         The book of business, the pipeline, and the listing site.

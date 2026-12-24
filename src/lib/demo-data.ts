@@ -8,7 +8,7 @@ export const demoProfile: Profile = {
   name: "Alex Rivera",
   phone: "+1 (303) 555-0148",
   email: "alex@investable.example",
-  brokerage: "Investable Realty",
+  brokerage: "INVESTable Realty",
   photo_url: null,
   logo_url: null,
   created_at: "2026-01-04T12:00:00.000Z",
