@@ -75,7 +75,7 @@ Email sends only when `RESEND_API_KEY` and `LEAD_NOTIFICATION_FROM` are set. Tex
 
 The public page at `/recruiting` explains commission split, support, culture, technology, training, and success stories. The interest form creates or updates a contact typed **Recruiting Prospect** and a pipeline row. Signed-in agents work that pipeline at `/recruiting/pipeline` with stages New, Contacted, Interview Scheduled, Offer, and Joined.
 
-Recruiting email templates live in `recruiting_email_templates`. Matching templates named `Recruiting: …` are also copied into `email_templates` so Email, and later Marketing Manager, can use them. The Email section does not send mail. Until Marketing Manager can send, Recruiting can send through the existing optional Resend settings (`RESEND_API_KEY` and `LEAD_NOTIFICATION_FROM`). If those are empty, the agent can copy the message or open it in a mail app. Do not add email provider secrets to the repo.
+Recruiting email templates live in `recruiting_email_templates`. Matching templates named `Recruiting: …` are also copied into `email_templates` so Email and Marketing can use them. The Email section does not send mail. Recruiting and Marketing send through the existing optional Resend settings (`RESEND_API_KEY` and `LEAD_NOTIFICATION_FROM`). If those are empty, the agent can copy the message or open it in a mail app, and Marketing campaigns stay saved or scheduled. Do not add email provider secrets to the repo.
 
 ## Grokbot
 
