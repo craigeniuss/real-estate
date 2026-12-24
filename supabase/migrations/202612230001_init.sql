@@ -1,4 +1,4 @@
--- Northline CRM schema
+-- Investable CRM schema
 -- Run this in the Supabase SQL editor, or with the Supabase CLI:
 --   supabase db push
 -- Enable Email auth separately: Authentication → Providers → Email.
