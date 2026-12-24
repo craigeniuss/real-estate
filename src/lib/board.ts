@@ -1,4 +1,5 @@
 import { CONTACT_STATUSES, PROPERTY_STAGES, type ContactStatus, type PropertyStage } from "@/lib/constants";
+import { formatGroupLabel } from "@/lib/groups";
 
 export const BOARD_GROUP_COLORS = [
   "#579bfc",
@@ -61,6 +62,15 @@ export function propertyStageColor(stage: PropertyStage) {
 
 export function isContactStatus(value: string): value is ContactStatus {
   return (CONTACT_STATUSES as readonly string[]).includes(value);
+}
+
+export function contactLetterGroupLabel(
+  groupId: string | null | undefined,
+  groups: { id: string; name: string }[],
+) {
+  if (!groupId) return null;
+  const group = groups.find((item) => item.id === groupId);
+  return group ? formatGroupLabel(group.name) : null;
 }
 
 export function isPropertyStage(value: string): value is PropertyStage {

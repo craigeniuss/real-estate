@@ -5,6 +5,7 @@ import { formatGroupLabel } from "@/lib/groups";
 import type { ContactBoardItem } from "@/lib/types";
 import { AddContactPanel } from "@/components/add-contact-panel";
 import { ContactsBoard } from "@/components/contacts-board";
+import { ImportContactsPanel } from "@/components/import-contacts-panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -62,12 +63,14 @@ export default async function ContactsPage({
         <div>
           <h1 className="font-serif text-3xl text-primary">Contacts</h1>
           <p className="text-muted-foreground">
-            Board view of status groups, notes, linked properties, relationships, and follow-up. Open
-            a row for the full record.
+            Board view of status groups, notes, linked properties, relationships, and follow-up.
+            Status keeps each contact&apos;s letter group when it differs. Open a row for the full
+            record.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <AddContactPanel groups={groups} />
+          <ImportContactsPanel />
           <Button asChild variant="outline">
             <Link href={showArchived ? "/contacts" : "/contacts?archived=1"}>
               {showArchived ? "Active contacts" : "Archived contacts"}
