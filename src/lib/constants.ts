@@ -11,6 +11,31 @@ export const CONTACT_STATUSES = [
 
 export type ContactStatus = (typeof CONTACT_STATUSES)[number];
 
+export const CONTACT_TYPES = [
+  "Lead",
+  "Active Buyer",
+  "Active Seller",
+  "Past Client",
+  "SOI",
+  "Recruiting Prospect",
+  "Brokerage Agent",
+] as const;
+
+export type ContactType = (typeof CONTACT_TYPES)[number];
+
+export const CONTACT_TIERS = ["A", "B", "C"] as const;
+
+export type ContactTier = (typeof CONTACT_TIERS)[number];
+
+export const CONTACT_SOURCES = [
+  "Website",
+  "Referral",
+  "Open House",
+  "Sphere",
+  "Social",
+  "Other",
+] as const;
+
 export const PROPERTY_STAGES = [
   "lease",
   "hopeful",

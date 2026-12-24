@@ -22,7 +22,8 @@ import {
 } from "@/lib/board-column-files";
 import { normalizeBoardColumnValue } from "@/lib/board-column-values";
 import { parseContactImportCsv } from "@/lib/contact-import";
-import { CONTACT_STATUSES, PROPERTY_STAGES } from "@/lib/constants";
+import { CONTACT_STATUSES, PROPERTY_STAGES, type ContactTier } from "@/lib/constants";
+import { isContactTier, normalizeContactTypes, parseTagList } from "@/lib/contact-crm";
 import { DEFAULT_LETTER_GROUPS, normalizeLetterGroupName } from "@/lib/groups";
 import { requireUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
@@ -71,7 +72,47 @@ function readContact(formData: FormData): ContactInput {
     email_2: emptyToNull(formData.get("email_2")),
     notes: emptyToNull(formData.get("notes")),
     group_id: emptyToNull(formData.get("group_id")),
+    types: normalizeContactTypes(formData.getAll("types").map((value) => String(value))),
+    source: emptyToNull(formData.get("source")),
+    birthday: emptyToNull(formData.get("birthday")),
+    home_anniversary: emptyToNull(formData.get("home_anniversary")),
+    tier: readTier(formData.get("tier")),
+    tags: parseTagList(String(formData.get("tags") ?? "")),
   };
+}
+
+function readTier(value: FormDataEntryValue | null): ContactTier | null {
+  const text = String(value ?? "").trim();
+  if (!text) return null;
+  if (!isContactTier(text)) throw new Error("Tier must be A, B, or C.");
+  return text;
+}
+
+function crmFieldsFromInput(input: ContactInput, ready: boolean) {
+  const { notes, tags, ...fields } = input;
+  void notes;
+  void tags;
+  if (!ready) {
+    const { types, source, birthday, home_anniversary, tier, ...rest } = fields;
+    void types;
+    void source;
+    void birthday;
+    void home_anniversary;
+    void tier;
+    return rest;
+  }
+  return fields;
+}
+
+async function crmColumnsReady(supabase: Awaited<ReturnType<typeof createClient>>) {
+  const { error } = await supabase.from("contacts").select("types").limit(1);
+  if (!error) return true;
+  const message = error.message ?? "";
+  return !(
+    error.code === "42703" ||
+    error.code === "PGRST204" ||
+    /column .* does not exist|could not find the .* column/i.test(message)
+  );
 }
 
 function revalidateCrm(contactId?: string) {
@@ -334,10 +375,11 @@ export async function createContact(formData: FormData) {
   const user = await requireUser();
   const input = readContact(formData);
   const supabase = await createClient();
+  const ready = await crmColumnsReady(supabase);
   const { data, error } = await supabase
     .from("contacts")
     .insert({
-      ...input,
+      ...crmFieldsFromInput(input, ready),
       user_id: user.id,
     })
     .select("id")
@@ -351,6 +393,9 @@ export async function createContact(formData: FormData) {
     });
     if (noteError) throw new Error(noteError.message);
   }
+  if (input.tags.length > 0) {
+    await setContactTags(data.id, input.tags, { touch: false });
+  }
   revalidateCrm(data.id);
   redirect(`/contacts/${data.id}`);
 }
@@ -360,19 +405,21 @@ export async function updateContact(id: string, formData: FormData) {
   const input = readContact(formData);
   const supabase = await createClient();
   const existing = await ownedContact(supabase, id, user.id);
-  const { notes, ...fields } = input;
+  const { notes, tags, ...fields } = input;
   void notes;
   const lastTouchChanged = (fields.last_touch ?? null) !== ((existing.last_touch as string | null) ?? null);
+  const ready = await crmColumnsReady(supabase);
   const { error } = await supabase
     .from("contacts")
     .update({
-      ...fields,
+      ...crmFieldsFromInput({ ...fields, notes: input.notes, tags }, ready),
       last_touch: lastTouchChanged ? fields.last_touch : todayDate(),
       updated_at: new Date().toISOString(),
     })
     .eq("id", id)
     .eq("user_id", user.id);
   if (error) throw new Error(error.message);
+  await setContactTags(id, tags, { touch: false });
   revalidateCrm(id);
   redirect(`/contacts/${id}?saved=1`);
 }
@@ -770,8 +817,21 @@ export async function updateContactField(
     patch[field] = formatStoredPhone(value);
   } else if (field === "email" || field === "email_2") {
     patch[field] = value.trim() ? value.trim() : null;
-  } else if (field === "last_touch" || field === "follow_up_date") {
+  } else if (
+    field === "last_touch" ||
+    field === "follow_up_date" ||
+    field === "birthday" ||
+    field === "home_anniversary"
+  ) {
     patch[field] = parseBoardDate(value);
+  } else if (field === "source") {
+    const source = value.trim();
+    if (source.length > 80) throw new Error("Source is too long.");
+    patch.source = source ? source : null;
+  } else if (field === "tier") {
+    const tier = value.trim();
+    if (tier && !isContactTier(tier)) throw new Error("Tier must be A, B, or C.");
+    patch.tier = tier ? tier : null;
   } else if (field === "group_id") {
     const groupId = value.trim() ? value.trim() : null;
     if (groupId) {
@@ -1074,7 +1134,29 @@ function isMissingRelation(error: { code?: string; message?: string } | null) {
   );
 }
 
-export async function setContactTags(contactId: string, tags: string[]) {
+export async function setContactTypes(contactId: string, types: string[]) {
+  const user = await requireUser();
+  const next = normalizeContactTypes(types);
+  const supabase = await createClient();
+  await ownedContact(supabase, contactId, user.id);
+  const { error } = await supabase
+    .from("contacts")
+    .update({
+      types: next,
+      last_touch: todayDate(),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", contactId)
+    .eq("user_id", user.id);
+  if (error) throw new Error(error.message);
+  revalidateCrm(contactId);
+}
+
+export async function setContactTags(
+  contactId: string,
+  tags: string[],
+  options?: { touch?: boolean },
+) {
   const user = await requireUser();
   const supabase = await createClient();
   await ownedContact(supabase, contactId, user.id);
@@ -1110,7 +1192,9 @@ export async function setContactTags(contactId: string, tags: string[]) {
     if (error) throw new Error(error.message);
   }
 
-  await markContactTouched(supabase, contactId, user.id);
+  if (options?.touch !== false) {
+    await markContactTouched(supabase, contactId, user.id);
+  }
   revalidateCrm(contactId);
 }
 

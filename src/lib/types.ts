@@ -1,6 +1,6 @@
-import type { ContactStatus, PropertyStage } from "./constants";
+import type { ContactStatus, ContactTier, ContactType, PropertyStage } from "./constants";
 
-export type { ContactStatus, PropertyStage };
+export type { ContactStatus, ContactTier, ContactType, PropertyStage };
 
 export type Profile = {
   id: string;
@@ -35,6 +35,11 @@ export type Contact = {
   notes: string | null;
   group_id: string | null;
   archived_at: string | null;
+  types: ContactType[];
+  source: string | null;
+  birthday: string | null;
+  home_anniversary: string | null;
+  tier: ContactTier | null;
   created_at: string;
   updated_at: string;
 };
@@ -149,6 +154,12 @@ export type ContactInput = {
   email_2: string | null;
   notes: string | null;
   group_id: string | null;
+  types: ContactType[];
+  source: string | null;
+  birthday: string | null;
+  home_anniversary: string | null;
+  tier: ContactTier | null;
+  tags: string[];
 };
 
 export type PropertyInput = {
