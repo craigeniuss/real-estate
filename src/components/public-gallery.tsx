@@ -29,11 +29,11 @@ export function PublicGallery({
   }, [open, photos.length]);
 
   if (!current) {
-    return <div className="min-h-[52vh] bg-[#16344a]" />;
+    return <div className="min-h-[52vh] bg-primary" />;
   }
 
   return (
-    <section className="bg-[#102433]">
+    <section className="bg-foreground">
       <button
         type="button"
         className="relative block min-h-[58vh] w-full md:min-h-[72vh]"
@@ -49,7 +49,7 @@ export function PublicGallery({
           className="object-cover"
           unoptimized={current.url.startsWith("data:") || current.url.startsWith("http://")}
         />
-        <span className="absolute bottom-4 right-4 rounded-full bg-black/65 px-3 py-1 text-sm font-semibold text-white">
+        <span className="absolute bottom-4 right-4 rounded-full bg-foreground/80 px-3 py-1 text-sm font-semibold text-background">
           {active + 1} / {photos.length}
         </span>
       </button>
@@ -62,7 +62,7 @@ export function PublicGallery({
               type="button"
               onClick={() => setActive(index)}
               className={`relative h-16 w-24 shrink-0 overflow-hidden rounded-md ${
-                index === active ? "ring-2 ring-white" : "opacity-80"
+                index === active ? "ring-2 ring-background" : "opacity-80"
               }`}
               aria-label={photo.caption || `Photo ${index + 1}`}
             >
@@ -106,21 +106,21 @@ export function PublicGallery({
 
       {open ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/90 p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Photo lightbox"
         >
           <button
             type="button"
-            className="absolute right-4 top-4 z-10 rounded-md bg-black/75 px-3 py-2 text-sm font-semibold text-white"
+            className="absolute right-4 top-4 z-10 rounded-md bg-foreground/80 px-3 py-2 text-sm font-semibold text-background"
             onClick={() => setOpen(false)}
           >
             Close
           </button>
           <button
             type="button"
-            className="absolute left-3 z-10 rounded-md bg-black/75 px-3 py-2 text-sm font-semibold text-white"
+            className="absolute left-3 z-10 rounded-md bg-foreground/80 px-3 py-2 text-sm font-semibold text-background"
             onClick={() => setActive((index) => (index - 1 + photos.length) % photos.length)}
           >
             Prev
@@ -137,13 +137,13 @@ export function PublicGallery({
           </div>
           <button
             type="button"
-            className="absolute right-3 z-10 rounded-md bg-black/75 px-3 py-2 text-sm font-semibold text-white"
+            className="absolute right-3 z-10 rounded-md bg-foreground/80 px-3 py-2 text-sm font-semibold text-background"
             onClick={() => setActive((index) => (index + 1) % photos.length)}
           >
             Next
           </button>
           {current.caption ? (
-            <p className="absolute bottom-5 text-sm text-white">{current.caption}</p>
+            <p className="absolute bottom-5 text-sm text-background">{current.caption}</p>
           ) : null}
         </div>
       ) : null}

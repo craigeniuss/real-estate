@@ -27,7 +27,7 @@ export default async function LoginPage({
       <Card className="mt-6">
         <CardContent className="grid gap-4 pt-5">
           {!configured ? (
-            <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+            <p className="rounded-md border border-border bg-muted px-3 py-2 text-sm text-foreground">
               Supabase credentials are not set. The login screen still works for
               review, but you cannot sign in until NEXT_PUBLIC_SUPABASE_URL and
               NEXT_PUBLIC_SUPABASE_ANON_KEY are added and Email auth is enabled.

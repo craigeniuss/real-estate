@@ -7,7 +7,7 @@ export default function NotFound() {
       <p className="mt-2 text-muted-foreground">
         That listing may be private, or the link is no longer valid.
       </p>
-      <Link href="/" className="mt-6 font-semibold text-accent">
+      <Link href="/" className="mt-6 font-semibold text-primary">
         Back to INVESTable
       </Link>
     </main>

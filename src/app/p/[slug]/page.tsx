@@ -79,7 +79,7 @@ export default async function PublicPropertyPage({
   ].filter((item): item is [string, string] => Boolean(item[1]));
 
   return (
-    <div className="min-h-screen bg-[#f7f5f1] text-[#12202e]">
+    <div className="min-h-screen bg-background text-foreground">
       <RecordPublicView slug={property.slug} />
       <header className="flex items-center justify-between gap-3 px-4 py-4 md:px-8">
         <div className="flex min-w-0 items-center gap-3">
@@ -95,10 +95,10 @@ export default async function PublicPropertyPage({
               />
             </div>
           ) : null}
-          <p className="truncate font-serif text-2xl text-[#16344a]">{agent.brokerage || "INVESTable"}</p>
+          <p className="truncate font-serif text-2xl text-primary">{agent.brokerage || "INVESTable"}</p>
         </div>
         {tel ? (
-          <a href={`tel:${tel}`} className="text-sm font-semibold text-[#0f6b5c]">
+          <a href={`tel:${tel}`} className="text-sm font-semibold text-primary">
             {agent.phone}
           </a>
         ) : null}
@@ -107,12 +107,12 @@ export default async function PublicPropertyPage({
       <PublicGallery photos={photos} address={property.address} />
 
       <section className="mx-auto grid max-w-6xl gap-4 px-4 py-6 md:px-8">
-        <p className="w-fit rounded-full bg-[#16344a] px-3 py-1 text-sm font-semibold text-white">
+        <p className="w-fit rounded-full bg-primary px-3 py-1 text-sm font-semibold text-primary-foreground">
           {STAGE_LABELS[property.stage]}
         </p>
-        <h1 className="font-serif text-4xl text-[#16344a] md:text-5xl">{property.address}</h1>
+        <h1 className="font-serif text-4xl text-primary md:text-5xl">{property.address}</h1>
         <p className="text-3xl font-semibold">{formatCurrency(property.price)}</p>
-        <p className="text-lg text-[#3d4c5c]">
+        <p className="text-lg text-muted-foreground">
           {property.beds ?? "—"} beds · {property.baths ?? "—"} baths ·{" "}
           {property.square_feet?.toLocaleString() ?? "—"} sq ft
         </p>
@@ -120,19 +120,19 @@ export default async function PublicPropertyPage({
 
       <main className="mx-auto grid max-w-6xl gap-8 px-4 pb-12 md:grid-cols-[1.5fr_0.9fr] md:px-8">
         <div className="grid gap-8">
-          <section className="rounded-2xl bg-white p-6 shadow-sm">
-            <h2 className="font-serif text-2xl">About this home</h2>
-            <p className="mt-3 whitespace-pre-wrap text-base leading-7 text-[#243140]">
+          <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+            <h2 className="font-serif text-2xl text-primary">About this home</h2>
+            <p className="mt-3 whitespace-pre-wrap text-base leading-7 text-foreground">
               {property.notes?.trim() || "The listing agent can share more about this property."}
             </p>
           </section>
 
-          <section className="rounded-2xl bg-white p-6 shadow-sm">
-            <h2 className="font-serif text-2xl">Property details</h2>
+          <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+            <h2 className="font-serif text-2xl text-primary">Property details</h2>
             <dl className="mt-4 grid gap-3 sm:grid-cols-2">
               {facts.map(([label, value]) => (
                 <div key={label}>
-                  <dt className="text-sm text-[#3d4c5c]">{label}</dt>
+                  <dt className="text-sm text-muted-foreground">{label}</dt>
                   <dd className="font-semibold">{value}</dd>
                 </div>
               ))}
@@ -140,8 +140,8 @@ export default async function PublicPropertyPage({
           </section>
 
           {tour ? (
-            <section className="overflow-hidden rounded-2xl bg-white shadow-sm">
-              <h2 className="px-6 pt-6 font-serif text-2xl">Tour</h2>
+            <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+              <h2 className="px-6 pt-6 font-serif text-2xl text-primary">Tour</h2>
               <iframe
                 title={`Tour of ${property.address}`}
                 src={tour}
@@ -152,11 +152,11 @@ export default async function PublicPropertyPage({
             </section>
           ) : null}
 
-          <section className="overflow-hidden rounded-2xl bg-white shadow-sm">
+          <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
             <div className="px-6 pt-6">
-              <h2 className="font-serif text-2xl">Map</h2>
-              <p className="mt-1 text-sm text-[#3d4c5c]">{property.address}</p>
-              {map.note ? <p className="mt-2 text-sm text-[#3d4c5c]">{map.note}</p> : null}
+              <h2 className="font-serif text-2xl text-primary">Map</h2>
+              <p className="mt-1 text-sm text-muted-foreground">{property.address}</p>
+              {map.note ? <p className="mt-2 text-sm text-muted-foreground">{map.note}</p> : null}
             </div>
             <iframe
               title={`Map of ${property.address}`}
@@ -169,17 +169,17 @@ export default async function PublicPropertyPage({
         </div>
 
         <aside className="grid h-fit gap-6">
-          <section className="rounded-2xl bg-white p-6 shadow-sm">
+          <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
             <PublicInquiry slug={property.slug} phone={agent.phone} />
           </section>
 
-          <section className="rounded-2xl bg-white p-6 shadow-sm">
-            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[#0f6b5c]">
+          <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-primary">
               Listing agent
             </p>
             <div className="mt-4 flex items-center gap-3">
               {agent.photo_url ? (
-                <div className="relative h-16 w-16 overflow-hidden rounded-full bg-[#ece8e1]">
+                <div className="relative h-16 w-16 overflow-hidden rounded-full bg-muted">
                   <Image
                     src={agent.photo_url}
                     alt={agent.name || "Listing agent"}
@@ -192,17 +192,17 @@ export default async function PublicPropertyPage({
               ) : null}
               <div>
                 <h2 className="font-serif text-2xl">{agent.name || "Your agent"}</h2>
-                <p className="text-[#3d4c5c]">{agent.brokerage}</p>
+                <p className="text-muted-foreground">{agent.brokerage}</p>
               </div>
             </div>
             <div className="mt-4 grid gap-2 text-sm">
               {tel ? (
-                <a href={`tel:${tel}`} className="font-semibold text-[#0f6b5c]">
+                <a href={`tel:${tel}`} className="font-semibold text-primary">
                   {agent.phone}
                 </a>
               ) : null}
               {agent.email ? (
-                <a href={`mailto:${agent.email}`} className="font-semibold text-[#0f6b5c]">
+                <a href={`mailto:${agent.email}`} className="font-semibold text-primary">
                   {agent.email}
                 </a>
               ) : null}
@@ -211,7 +211,7 @@ export default async function PublicPropertyPage({
         </aside>
       </main>
 
-      <footer className="border-t border-[#e4ddd2] px-4 py-8 md:px-8">
+      <footer className="border-t border-border px-4 py-8 md:px-8">
         <div className="mx-auto flex max-w-6xl flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
             <div className="flex items-center gap-3">
@@ -227,9 +227,9 @@ export default async function PublicPropertyPage({
                   />
                 </div>
               ) : null}
-              <p className="font-serif text-xl">{agent.brokerage || "INVESTable"}</p>
+              <p className="font-serif text-xl text-primary">{agent.brokerage || "INVESTable"}</p>
             </div>
-            <p className="text-sm text-[#3d4c5c]">
+            <p className="text-sm text-muted-foreground">
               {[agent.name, agent.phone, agent.email].filter(Boolean).join(" · ")}
             </p>
           </div>

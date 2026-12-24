@@ -38,13 +38,13 @@ export const STAGE_LABELS: Record<PropertyStage, string> = {
 };
 
 export const STATUS_STYLES: Record<ContactStatus, string> = {
-  "Active Clients": "bg-emerald-100 text-emerald-950 border-emerald-300",
-  A: "bg-teal-100 text-teal-950 border-teal-300",
-  B: "bg-sky-100 text-sky-950 border-sky-300",
-  C: "bg-amber-100 text-amber-950 border-amber-300",
-  D: "bg-stone-200 text-stone-900 border-stone-400",
-  "Past Clients": "bg-slate-200 text-slate-900 border-slate-400",
-  SOI: "bg-indigo-100 text-indigo-950 border-indigo-300",
-  "Not Right Now": "bg-orange-100 text-orange-950 border-orange-300",
+  "Active Clients": "bg-primary text-primary-foreground border-primary",
+  A: "bg-foreground text-background border-foreground",
+  B: "bg-muted text-foreground border-foreground",
+  C: "bg-card text-foreground border-foreground",
+  D: "bg-muted text-foreground border-border",
+  "Past Clients": "bg-card text-muted-foreground border-border",
+  SOI: "bg-primary/15 text-foreground border-primary",
+  "Not Right Now": "bg-muted text-foreground border-border",
 };
 

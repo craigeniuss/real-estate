@@ -98,8 +98,8 @@ export default async function PropertiesPage({
               className={cn(
                 "rounded-xl border p-4 hover:bg-muted",
                 deadlines.length === 0 && "border-border bg-card",
-                deadlines.length > 0 && !overdue && "border-amber-400 bg-amber-50",
-                overdue && "border-red-400 bg-red-50",
+                deadlines.length > 0 && !overdue && "border-foreground bg-muted",
+                overdue && "border-foreground bg-foreground/10",
               )}
             >
               <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
@@ -118,7 +118,7 @@ export default async function PropertiesPage({
                     <Badge className="border-border bg-muted text-foreground">Archived</Badge>
                   ) : null}
                   {property.public_visible ? (
-                    <Badge className="border-emerald-300 bg-emerald-100 text-emerald-950">
+                    <Badge className="border-primary bg-primary text-primary-foreground">
                       Public
                     </Badge>
                   ) : null}
@@ -126,8 +126,8 @@ export default async function PropertiesPage({
                     <Badge
                       className={
                         overdue
-                          ? "border-red-300 bg-red-100 text-red-950"
-                          : "border-amber-300 bg-amber-100 text-amber-950"
+                          ? "border-foreground bg-foreground text-background"
+                          : "border-foreground bg-muted text-foreground"
                       }
                     >
                       {overdue ? "Deadline overdue" : "Deadline soon"}
@@ -136,7 +136,7 @@ export default async function PropertiesPage({
                 </div>
               </div>
               {deadlines.length > 0 ? (
-                <p className={`mt-2 text-sm font-semibold ${overdue ? "text-red-950" : "text-amber-950"}`}>
+                <p className="mt-2 text-sm font-semibold text-foreground">
                   {deadlines
                     .map(
                       (deadline) =>
