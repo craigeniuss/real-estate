@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { createContact } from "@/lib/actions";
 import { CONTACT_STATUSES } from "@/lib/constants";
 import { listContacts, listGroups } from "@/lib/data";
+import { formatGroupLabel } from "@/lib/groups";
 import { formatDate, todayIso } from "@/lib/utils";
-import { ContactForm } from "@/components/contact-form";
+import { AddContactPanel } from "@/components/add-contact-panel";
 import {
   ContactQuickActions,
   FollowUpInput,
@@ -12,7 +12,7 @@ import {
 } from "@/components/contact-quick-actions";
 import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 
@@ -40,8 +40,10 @@ export default async function ContactsPage({
       (params.group === "ungrouped" ? !contact.group_id : contact.group_id === params.group);
     return matchesQuery && matchesStatus && matchesGroup;
   });
-  const groupName = (id: string | null) =>
-    groups.find((group) => group.id === id)?.name ?? "Ungrouped";
+  const groupName = (id: string | null) => {
+    const name = groups.find((group) => group.id === id)?.name;
+    return name ? formatGroupLabel(name) : "Ungrouped";
+  };
   const today = todayIso();
 
   return (
@@ -54,13 +56,14 @@ export default async function ContactsPage({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <AddContactPanel groups={groups} />
           <Button asChild variant="outline">
             <Link href={showArchived ? "/contacts" : "/contacts?archived=1"}>
               {showArchived ? "Active contacts" : "Archived contacts"}
             </Link>
           </Button>
           <Button asChild variant="outline">
-            <Link href="/groups">Manage groups</Link>
+            <Link href="/groups">Manage letter groups</Link>
           </Button>
         </div>
       </div>
@@ -82,11 +85,11 @@ export default async function ContactsPage({
               ))}
             </Select>
             <Select name="group" defaultValue={params.group ?? ""}>
-              <option value="">All groups</option>
+              <option value="">All letter groups</option>
               <option value="ungrouped">Ungrouped</option>
               {groups.map((group) => (
                 <option key={group.id} value={group.id}>
-                  {group.name}
+                  {formatGroupLabel(group.name)}
                 </option>
               ))}
             </Select>
@@ -105,7 +108,7 @@ export default async function ContactsPage({
               <th className="px-3 py-3 font-semibold">Follow-up</th>
               <th className="px-3 py-3 font-semibold">Phone</th>
               <th className="px-3 py-3 font-semibold">Email</th>
-              <th className="px-3 py-3 font-semibold">Group</th>
+              <th className="px-3 py-3 font-semibold">Letter group</th>
             </tr>
           </thead>
           <tbody>
@@ -144,7 +147,7 @@ export default async function ContactsPage({
           <div className="p-4">
             <EmptyState
               title={contacts.length === 0 ? (showArchived ? "No archived contacts" : "No contacts yet") : "No contacts match"}
-              detail={contacts.length === 0 ? "Add a contact below, or restore one from the archive." : "Try a different search, status, or group."}
+              detail={contacts.length === 0 ? "Use Add contact at the top, or restore one from the archive." : "Try a different search, status, or letter group."}
             />
           </div>
         ) : null}
@@ -191,19 +194,10 @@ export default async function ContactsPage({
         {filtered.length === 0 ? (
           <EmptyState
             title={contacts.length === 0 ? (showArchived ? "No archived contacts" : "No contacts yet") : "No contacts match"}
-            detail={contacts.length === 0 ? "Add a contact below, or restore one from the archive." : "Try a different search, status, or group."}
+            detail={contacts.length === 0 ? "Use Add contact at the top, or restore one from the archive." : "Try a different search, status, or letter group."}
           />
         ) : null}
       </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Add a contact</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ContactForm action={createContact} groups={groups} submitLabel="Save contact" />
-        </CardContent>
-      </Card>
     </div>
   );
 }

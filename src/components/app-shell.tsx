@@ -7,6 +7,8 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Settings,
   Users,
   FolderKanban,
@@ -14,7 +16,7 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { signOut } from "@/lib/auth-actions";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -27,6 +29,26 @@ const NAV = [
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
+const NAV_COLLAPSED_KEY = "investable-nav-collapsed";
+const NAV_COLLAPSED_EVENT = "investable-nav-collapsed";
+
+function subscribeNavCollapsed(onStoreChange: () => void) {
+  window.addEventListener("storage", onStoreChange);
+  window.addEventListener(NAV_COLLAPSED_EVENT, onStoreChange);
+  return () => {
+    window.removeEventListener("storage", onStoreChange);
+    window.removeEventListener(NAV_COLLAPSED_EVENT, onStoreChange);
+  };
+}
+
+function getNavCollapsed() {
+  return window.localStorage.getItem(NAV_COLLAPSED_KEY) === "1";
+}
+
+function getNavCollapsedServer() {
+  return false;
+}
+
 export function AppShell({
   children,
   agentName,
@@ -38,6 +60,16 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const collapsed = useSyncExternalStore(
+    subscribeNavCollapsed,
+    getNavCollapsed,
+    getNavCollapsedServer,
+  );
+
+  function toggleCollapsed() {
+    window.localStorage.setItem(NAV_COLLAPSED_KEY, collapsed ? "0" : "1");
+    window.dispatchEvent(new Event(NAV_COLLAPSED_EVENT));
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -114,8 +146,26 @@ export function AppShell({
       </header>
 
       <div className="mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-7xl">
-        <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-60 shrink-0 flex-col border-r border-border bg-card px-4 py-6 md:flex">
-          <nav className="grid gap-1">
+        <aside
+          className={cn(
+            "sticky top-14 hidden h-[calc(100vh-3.5rem)] shrink-0 flex-col border-r border-border bg-card py-6 md:flex",
+            collapsed ? "w-16 px-2" : "w-60 px-4",
+          )}
+        >
+          <div className={cn("mb-4 flex", collapsed ? "justify-center" : "justify-end")}>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-expanded={!collapsed}
+              aria-controls="app-sidebar-nav"
+              aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
+              onClick={toggleCollapsed}
+            >
+              {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+            </Button>
+          </div>
+          <nav id="app-sidebar-nav" className="grid gap-1">
             {NAV.map((item) => {
               const Icon = item.icon;
               const active = pathname.startsWith(item.href);
@@ -123,15 +173,17 @@ export function AppShell({
                 <Link
                   key={item.href}
                   href={item.href}
+                  title={item.label}
                   className={cn(
-                    "flex items-center gap-2 rounded-md px-3 py-2 text-sm font-semibold",
+                    "flex items-center rounded-md py-2 text-sm font-semibold",
+                    collapsed ? "justify-center px-2" : "gap-2 px-3",
                     active
                       ? "bg-primary text-primary-foreground"
                       : "text-foreground hover:bg-muted",
                   )}
                 >
-                  <Icon className="h-4 w-4" />
-                  {item.label}
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span className={collapsed ? "sr-only" : undefined}>{item.label}</span>
                 </Link>
               );
             })}

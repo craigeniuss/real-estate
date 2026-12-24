@@ -1,12 +1,12 @@
 import Image from "next/image";
 import {
-  addPropertyPhotos,
   deletePropertyPhoto,
   makePropertyPhotoHero,
   movePropertyPhoto,
   updatePropertyPhotoCaption,
 } from "@/lib/actions";
 import type { PropertyPhoto } from "@/lib/types";
+import { PropertyPhotoDropzone } from "@/components/property-photo-dropzone";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/field";
@@ -20,11 +20,6 @@ export function PropertyPhotos({
   address: string;
   photos: PropertyPhoto[];
 }) {
-  async function upload(formData: FormData) {
-    "use server";
-    await addPropertyPhotos(propertyId, formData);
-  }
-
   return (
     <div className="grid gap-4">
       <div className="grid gap-4">
@@ -120,14 +115,11 @@ export function PropertyPhotos({
         ) : null}
       </div>
 
-      <form action={upload} className="grid gap-3">
-        <Field label="Upload photos" htmlFor="photos">
-          <Input id="photos" name="photos" type="file" accept="image/*" multiple required />
-        </Field>
-        <div>
-          <Button type="submit">Upload photos</Button>
-        </div>
-      </form>
+      <PropertyPhotoDropzone
+        properties={[{ id: propertyId, address }]}
+        propertyId={propertyId}
+        lockProperty
+      />
     </div>
   );
 }

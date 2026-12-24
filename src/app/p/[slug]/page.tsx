@@ -79,7 +79,7 @@ export default async function PublicPropertyPage({
   ].filter((item): item is [string, string] => Boolean(item[1]));
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div data-public-listing className="min-h-screen bg-white text-foreground">
       <RecordPublicView slug={property.slug} />
       <header className="flex items-center justify-between gap-3 px-4 py-4 md:px-8">
         <div className="flex min-w-0 items-center gap-3">

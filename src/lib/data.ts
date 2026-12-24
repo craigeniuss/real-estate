@@ -2,6 +2,7 @@ import { getDemoState } from "@/lib/demo-store";
 import { requireUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { sortGroups } from "@/lib/groups";
 import type {
   Contact,
   Group,
@@ -30,7 +31,7 @@ export async function listGroups(): Promise<Group[]> {
     .eq("user_id", user.id)
     .order("name");
   if (error) throw new Error(error.message);
-  return (data ?? []) as Group[];
+  return sortGroups((data ?? []) as Group[]);
 }
 
 export async function listContacts(options?: { archived?: boolean }): Promise<Contact[]> {
