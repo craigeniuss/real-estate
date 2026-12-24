@@ -53,6 +53,9 @@ export default async function PropertyDetailPage({
         </div>
         <div className="flex flex-wrap gap-2">
           <MarketListingButton propertyId={property.id} />
+          <Button asChild>
+            <Link href={`/transactions/new?property=${property.id}`}>Start transaction</Link>
+          </Button>
           <CopyPublicLink slug={property.slug} />
           {property.public_visible ? (
             <Button asChild variant="outline">

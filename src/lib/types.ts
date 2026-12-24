@@ -270,3 +270,70 @@ export type RecruitingEmailTemplate = {
   created_at: string;
   updated_at: string;
 };
+
+export type TransactionStage =
+  | "under_contract"
+  | "inspection"
+  | "appraisal"
+  | "clear_to_close"
+  | "closed";
+
+export type Transaction = {
+  id: string;
+  user_id: string;
+  contact_id: string | null;
+  property_id: string | null;
+  title: string;
+  stage: TransactionStage;
+  notes: string | null;
+  contract_date: string | null;
+  earnest_money_due: string | null;
+  inspection_deadline: string | null;
+  appraisal_deadline: string | null;
+  financing_deadline: string | null;
+  closing_date: string | null;
+  closed_at: string | null;
+  home_anniversary: string | null;
+  pending_contact_type: string | null;
+  pending_home_anniversary: string | null;
+  contact_fields_applied_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type TransactionChecklistItem = {
+  id: string;
+  transaction_id: string;
+  user_id: string;
+  stage: TransactionStage;
+  label: string;
+  due_date: string | null;
+  completed_at: string | null;
+  position: number;
+  created_at: string;
+};
+
+export type TransactionNote = {
+  id: string;
+  transaction_id: string;
+  user_id: string;
+  body: string;
+  created_at: string;
+};
+
+export type TransactionListItem = Transaction & {
+  contact_name: string | null;
+  property_address: string | null;
+  missed_count: number;
+  next_deadline: string | null;
+};
+
+export type TransactionDeadline = {
+  id: string;
+  transaction_id: string;
+  href: string;
+  title: string;
+  label: string;
+  date: string;
+  overdue: boolean;
+};

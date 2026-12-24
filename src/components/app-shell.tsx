@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   Briefcase,
   Building2,
+  ClipboardList,
   LayoutDashboard,
   LogOut,
   Mail,
@@ -29,6 +30,7 @@ const NAV = [
   { href: "/contacts", label: "Contacts", icon: Users },
   { href: "/automations", label: "Automations", icon: Workflow },
   { href: "/properties", label: "Properties", icon: Building2 },
+  { href: "/transactions", label: "Transactions", icon: ClipboardList },
   { href: "/email", label: "Email", icon: Mail },
   { href: "/recruiting/pipeline", label: "Recruiting", icon: Briefcase },
   { href: "/marketing", label: "Marketing", icon: Megaphone },
@@ -199,7 +201,7 @@ export function AppShell({
         <main className="min-w-0 flex-1 px-4 py-6 pb-28 md:px-8 md:pb-8">{children}</main>
       </div>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-8 border-t border-border bg-card md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-9 border-t border-border bg-card md:hidden">
         {NAV.map((item) => {
           const Icon = item.icon;
           const active = pathname.startsWith(item.href);
@@ -209,7 +211,7 @@ export function AppShell({
               href={item.href}
               aria-label={item.label}
               className={cn(
-                "flex flex-col items-center gap-1 py-2 text-[10px] font-semibold leading-tight",
+                "flex flex-col items-center gap-1 px-0.5 py-2 text-center text-[10px] font-semibold leading-tight",
                 active ? "text-primary" : "text-muted-foreground",
               )}
             >

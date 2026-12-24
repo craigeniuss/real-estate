@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { addContactNote, archiveContact, restoreContact, updateContact } from "@/lib/actions";
 import {
@@ -74,28 +75,33 @@ export default async function ContactDetailPage({
 
   return (
     <div className="grid gap-6">
-      <div>
-        <h1 className="font-serif text-3xl text-primary">{contact.name}</h1>
-        <p className="text-muted-foreground">
-          {contact.status}
-          {contact.types.length ? ` · ${contact.types.join(", ")}` : ""}
-          {contact.tier ? ` · Tier ${contact.tier}` : ""}
-          {contact.source ? ` · ${contact.source}` : ""}
-          {" · "}Last touch {formatDate(contact.last_touch)} · Follow-up{" "}
-          {formatDate(contact.follow_up_date)}
-        </p>
-        {contact.birthday || contact.home_anniversary ? (
-          <p className="text-sm text-muted-foreground">
-            {contact.birthday ? `Birthday ${formatDate(contact.birthday)}` : null}
-            {contact.birthday && contact.home_anniversary ? " · " : null}
-            {contact.home_anniversary
-              ? `Home anniversary ${formatDate(contact.home_anniversary)}`
-              : null}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="font-serif text-3xl text-primary">{contact.name}</h1>
+          <p className="text-muted-foreground">
+            {contact.status}
+            {contact.types.length ? ` · ${contact.types.join(", ")}` : ""}
+            {contact.tier ? ` · Tier ${contact.tier}` : ""}
+            {contact.source ? ` · ${contact.source}` : ""}
+            {" · "}Last touch {formatDate(contact.last_touch)} · Follow-up{" "}
+            {formatDate(contact.follow_up_date)}
           </p>
-        ) : null}
-        {tags.length > 0 ? (
-          <p className="text-sm text-muted-foreground">Tags: {tags.join(", ")}</p>
-        ) : null}
+          {contact.birthday || contact.home_anniversary ? (
+            <p className="text-sm text-muted-foreground">
+              {contact.birthday ? `Birthday ${formatDate(contact.birthday)}` : null}
+              {contact.birthday && contact.home_anniversary ? " · " : null}
+              {contact.home_anniversary
+                ? `Home anniversary ${formatDate(contact.home_anniversary)}`
+                : null}
+            </p>
+          ) : null}
+          {tags.length > 0 ? (
+            <p className="text-sm text-muted-foreground">Tags: {tags.join(", ")}</p>
+          ) : null}
+        </div>
+        <Button asChild>
+          <Link href={`/transactions/new?contact=${contact.id}`}>Start transaction</Link>
+        </Button>
       </div>
       {saved ? (
         <p className="rounded-md border border-primary bg-muted px-3 py-2 text-sm text-foreground">
