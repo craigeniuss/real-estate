@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CONTACT_STATUSES } from "@/lib/constants";
-import { listContactBoardExtras, listContacts, listGroups, listProperties } from "@/lib/data";
+import { listBoardCustomColumns, listContactBoardExtras, listContacts, listGroups, listProperties } from "@/lib/data";
 import type { ContactBoardItem } from "@/lib/types";
 import { AddContactPanel } from "@/components/add-contact-panel";
 import { ContactsBoard } from "@/components/contacts-board";
@@ -16,11 +16,12 @@ export default async function ContactsPage({
 }) {
   const params = await searchParams;
   const showArchived = params.archived === "1";
-  const [contacts, groups, properties, extras] = await Promise.all([
+  const [contacts, groups, properties, extras, customColumns] = await Promise.all([
     listContacts({ archived: showArchived }),
     listGroups(),
     listProperties(),
     listContactBoardExtras(),
+    listBoardCustomColumns("contacts"),
   ]);
   const boardContacts: ContactBoardItem[] = contacts.map((contact) => {
     const notes = extras.notesByContact[contact.id];
@@ -106,6 +107,9 @@ export default async function ContactsPage({
         allContacts={contacts.map((contact) => ({ id: contact.id, name: contact.name }))}
         hideEmptyGroups={hideEmptyGroups}
         linksReady={extras.linksReady}
+        customColumns={customColumns.columns}
+        customValues={customColumns.values}
+        customColumnsReady={customColumns.ready}
       />
     </div>
   );

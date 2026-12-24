@@ -116,6 +116,18 @@ export type ContactBoardExtras = {
   linksReady: boolean;
 };
 
+export type BoardCustomColumn = {
+  id: string;
+  name: string;
+  position: number;
+};
+
+export type BoardCustomColumns = {
+  ready: boolean;
+  columns: BoardCustomColumn[];
+  values: Record<string, Record<string, string>>;
+};
+
 export type ContactInput = {
   name: string;
   status: ContactStatus;

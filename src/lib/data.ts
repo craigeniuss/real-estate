@@ -3,8 +3,9 @@ import { requireUser } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { sortGroups } from "@/lib/groups";
-import type { PhotoSummary } from "@/lib/board";
+import type { BoardKind, PhotoSummary } from "@/lib/board";
 import type {
+  BoardCustomColumns,
   Contact,
   ContactBoardExtras,
   ContactLink,
@@ -153,6 +154,50 @@ export async function listContactBoardExtras(): Promise<ContactBoardExtras> {
     propertiesByContact,
     relationshipsByContact,
     linksReady: linksReady && !isMissingRelation(relationshipError),
+  };
+}
+
+export async function listBoardCustomColumns(board: BoardKind): Promise<BoardCustomColumns> {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const { data: columns, error: columnsError } = await supabase
+    .from("board_columns")
+    .select("id, name, position")
+    .eq("user_id", user.id)
+    .eq("board", board)
+    .order("position")
+    .order("created_at");
+  if (isMissingRelation(columnsError)) {
+    return { ready: false, columns: [], values: {} };
+  }
+  if (columnsError) throw new Error(columnsError.message);
+
+  const ids = (columns ?? []).map((column) => column.id as string);
+  const values: BoardCustomColumns["values"] = {};
+  if (ids.length > 0) {
+    const { data: rows, error: valuesError } = await supabase
+      .from("board_column_values")
+      .select("column_id, row_id, value")
+      .eq("user_id", user.id)
+      .in("column_id", ids);
+    if (valuesError && !isMissingRelation(valuesError)) throw new Error(valuesError.message);
+    for (const row of rows ?? []) {
+      const rowId = row.row_id as string;
+      const columnId = row.column_id as string;
+      const current = values[rowId] ?? {};
+      current[columnId] = (row.value as string | null) ?? "";
+      values[rowId] = current;
+    }
+  }
+
+  return {
+    ready: true,
+    columns: (columns ?? []).map((column) => ({
+      id: column.id as string,
+      name: column.name as string,
+      position: Number(column.position ?? 0),
+    })),
+    values,
   };
 }
 
