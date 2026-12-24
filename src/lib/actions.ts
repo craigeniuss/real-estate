@@ -9,6 +9,7 @@ import {
   type ContactBoardField,
   type PropertyBoardField,
 } from "@/lib/board";
+import { parseContactImportCsv } from "@/lib/contact-import";
 import { CONTACT_STATUSES, PROPERTY_STAGES } from "@/lib/constants";
 import { DEFAULT_LETTER_GROUPS, normalizeLetterGroupName } from "@/lib/groups";
 import { requireUser } from "@/lib/session";
@@ -780,6 +781,72 @@ export async function updateContactField(
     .eq("user_id", user.id);
   if (error) throw new Error(error.message);
   revalidateCrm(id);
+}
+
+function formatImportedPhone(value: string) {
+  const text = value.trim();
+  if (!text) return null;
+  const normalized = normalizePhone(text);
+  return normalized ? displayPhone(normalized) : text;
+}
+
+export async function importContactsFromCsv(csvText: string) {
+  const user = await requireUser();
+  const preview = parseContactImportCsv(csvText);
+  const supabase = await createClient();
+  const { data: groups, error: groupError } = await supabase
+    .from("groups")
+    .select("id, name")
+    .eq("user_id", user.id);
+  if (groupError) throw new Error(groupError.message);
+  const groupIdByLetter = new Map(
+    (groups ?? [])
+      .map((group) => {
+        const letter = normalizeLetterGroupName(group.name);
+        return letter ? ([letter, group.id] as const) : null;
+      })
+      .filter((entry): entry is readonly [string, string] => Boolean(entry)),
+  );
+
+  let imported = 0;
+  let skipped = 0;
+  for (const row of preview.rows) {
+    if (row.skip) {
+      skipped += 1;
+      continue;
+    }
+    const groupId = row.letterGroup ? (groupIdByLetter.get(row.letterGroup) ?? null) : null;
+    const { data, error } = await supabase
+      .from("contacts")
+      .insert({
+        name: row.name,
+        status: row.status,
+        last_touch: todayDate(),
+        follow_up_date: row.followUpDate || null,
+        phone: formatImportedPhone(row.phone),
+        phone_2: null,
+        email: row.email || null,
+        email_2: null,
+        notes: row.notes || null,
+        group_id: groupId,
+        user_id: user.id,
+      })
+      .select("id")
+      .single();
+    if (error) throw new Error(error.message);
+    if (row.notes) {
+      const { error: noteError } = await supabase.from("contact_notes").insert({
+        contact_id: data.id,
+        user_id: user.id,
+        body: row.notes,
+      });
+      if (noteError) throw new Error(noteError.message);
+    }
+    imported += 1;
+  }
+
+  revalidateCrm();
+  return { imported, skipped };
 }
 
 export async function createContactOnBoard(input: { name: string; status?: ContactStatus | null }) {
