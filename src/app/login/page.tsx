@@ -31,6 +31,7 @@ export default async function LoginPage({
               Supabase credentials are not set. The login screen still works for
               review, but you cannot sign in until NEXT_PUBLIC_SUPABASE_URL and
               NEXT_PUBLIC_SUPABASE_ANON_KEY are added and Email auth is enabled.
+              Google sign-in uses the same Supabase project.
             </p>
           ) : null}
           <LoginForm
