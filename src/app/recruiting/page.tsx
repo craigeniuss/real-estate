@@ -78,7 +78,7 @@ export default function PublicRecruitingPage() {
       </header>
 
       <main>
-        <section className="bg-neutral-50 px-4 py-14 md:px-8 md:py-20">
+        <section className="bg-white px-4 py-14 md:px-8 md:py-20">
           <div className="mx-auto grid max-w-5xl gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-center">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
@@ -133,7 +133,7 @@ export default function PublicRecruitingPage() {
           </div>
         </section>
 
-        <section className="bg-neutral-50 px-4 py-14 md:px-8 md:py-16">
+        <section className="bg-white px-4 py-14 md:px-8 md:py-16">
           <div className="mx-auto max-w-5xl">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Success stories</p>
             <h2 className="mt-2 font-serif text-3xl text-primary">Agents who made the move.</h2>
@@ -165,11 +165,11 @@ export default function PublicRecruitingPage() {
         </section>
       </main>
 
-      <footer className="bg-black px-4 py-10 text-center text-white md:px-8">
-        <p className="text-lg font-semibold">{LISTING_BROKERAGE}</p>
-        <p className="mt-2 text-sm text-white/80">Recruiting conversations stay confidential.</p>
+      <footer className="border-t border-neutral-200 bg-white px-4 py-10 text-center text-neutral-800 md:px-8">
+        <p className="text-lg font-semibold text-primary">{LISTING_BROKERAGE}</p>
+        <p className="mt-2 text-sm text-neutral-600">Recruiting conversations stay confidential.</p>
         <p className="mt-4 text-sm">
-          <Link href="/" className="underline">
+          <Link href="/" className="font-semibold text-primary underline">
             Back to the public site
           </Link>
         </p>

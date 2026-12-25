@@ -27,13 +27,13 @@ export function PublicListingNav({
     : BASE_LINKS;
 
   return (
-    <header className="fixed top-0 z-40 w-full bg-black text-white">
+    <header className="fixed top-0 z-40 w-full border-b border-neutral-200 bg-white text-neutral-800">
       <div className="flex items-center justify-between gap-3 px-4 py-3 md:px-8">
         <div className="flex min-w-0 items-center gap-3">
-          <Link href="/" className="shrink-0 text-xs font-semibold uppercase tracking-wide text-white/80 hover:text-white">
+          <Link href="/" className="shrink-0 text-xs font-semibold uppercase tracking-wide text-primary hover:text-primary-hover">
             Home
           </Link>
-          <a href="#top" className="truncate text-sm font-semibold uppercase tracking-wide md:text-base">
+          <a href="#top" className="truncate text-sm font-semibold uppercase tracking-wide text-neutral-900 md:text-base">
             {address}
           </a>
         </div>
@@ -43,16 +43,16 @@ export function PublicListingNav({
           aria-label="Toggle navigation"
           onClick={() => setOpen((value) => !value)}
         >
-          <span className="block h-0.5 w-6 bg-white" />
-          <span className="mt-1.5 block h-0.5 w-6 bg-white" />
-          <span className="mt-1.5 block h-0.5 w-6 bg-white" />
+          <span className="block h-0.5 w-6 bg-neutral-800" />
+          <span className="mt-1.5 block h-0.5 w-6 bg-neutral-800" />
+          <span className="mt-1.5 block h-0.5 w-6 bg-neutral-800" />
         </button>
         <nav className="hidden items-center gap-6 md:flex">
           {links.map((link) => (
             <a
               key={link.href}
               href={link.href}
-              className="text-sm font-semibold uppercase tracking-wider hover:opacity-75"
+              className="text-sm font-semibold uppercase tracking-wider text-neutral-800 hover:text-primary"
             >
               {link.label}
             </a>
@@ -60,12 +60,12 @@ export function PublicListingNav({
         </nav>
       </div>
       {open ? (
-        <nav className="grid gap-1 border-t border-white/20 px-4 py-3 md:hidden">
+        <nav className="grid gap-1 border-t border-neutral-200 px-4 py-3 md:hidden">
           {links.map((link) => (
             <a
               key={link.href}
               href={link.href}
-              className="py-2 text-sm font-semibold uppercase tracking-wider"
+              className="py-2 text-sm font-semibold uppercase tracking-wider text-neutral-800"
               onClick={() => setOpen(false)}
             >
               {link.label}

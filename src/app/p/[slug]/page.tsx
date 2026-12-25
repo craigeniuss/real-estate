@@ -122,7 +122,7 @@ export default async function PublicPropertyPage({
       />
       <PublicGallery photos={photos} address={property.address} />
 
-      <section id="details" className="scroll-mt-16 bg-neutral-50 px-4 py-14 pb-28 md:px-8 md:py-16 md:pb-16">
+      <section id="details" className="scroll-mt-16 bg-white px-4 py-14 pb-28 md:px-8 md:py-16 md:pb-16">
         <div className="mx-auto grid max-w-5xl gap-10">
           <div className="text-center">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">This home</p>
@@ -192,7 +192,7 @@ export default async function PublicPropertyPage({
         </div>
       </section>
 
-      <section id="map" className="scroll-mt-16 bg-neutral-50 px-4 py-14 md:px-8 md:py-16">
+      <section id="map" className="scroll-mt-16 bg-white px-4 py-14 md:px-8 md:py-16">
         <div className="mx-auto max-w-5xl">
           <ListingSectionHeading
             eyebrow="Find it"
@@ -207,7 +207,7 @@ export default async function PublicPropertyPage({
 
       <PublicNearbyCommunity features={property.nearby_community} />
 
-      <section id="contact" className="scroll-mt-16 bg-neutral-50 px-4 py-14 pb-28 md:px-8 md:py-16 md:pb-16">
+      <section id="contact" className="scroll-mt-16 bg-white px-4 py-14 pb-28 md:px-8 md:py-16 md:pb-16">
         <div className="mx-auto max-w-5xl">
           <ListingSectionHeading
             eyebrow="Get in touch"
@@ -227,7 +227,7 @@ export default async function PublicPropertyPage({
         </div>
       </section>
 
-      <footer className="bg-black px-4 py-12 pb-28 text-center text-white md:px-8 md:pb-12">
+      <footer className="border-t border-neutral-200 bg-white px-4 py-12 pb-28 text-center text-neutral-800 md:px-8 md:pb-12">
         <div className="mx-auto flex max-w-3xl flex-col items-center">
           {agent.logo_url ? (
             <div className="relative mb-4 h-16 w-24">
@@ -242,16 +242,16 @@ export default async function PublicPropertyPage({
               />
             </div>
           ) : null}
-          <p className="text-lg font-semibold">{LISTING_BROKERAGE}</p>
-          <p className="mt-2 text-sm text-white/80">
+          <p className="text-lg font-semibold text-primary">{LISTING_BROKERAGE}</p>
+          <p className="mt-2 text-sm text-neutral-600">
             {["Craig Collette", LISTING_CALL_LABEL, agent.email].filter(Boolean).join(" · ")}
           </p>
           <p className="mt-4 text-sm">
-            <a href="/recruiting" className="underline">
+            <a href="/recruiting" className="font-semibold text-primary underline">
               Careers: join the brokerage
             </a>
           </p>
-          <p className="mt-8 max-w-2xl text-sm leading-6 text-white/80">{DISCLAIMER}</p>
+          <p className="mt-8 max-w-2xl text-sm leading-6 text-neutral-600">{DISCLAIMER}</p>
         </div>
       </footer>
       <PublicListingActionBar />

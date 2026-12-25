@@ -30,7 +30,7 @@ export function PublicAccessibilityFeatures({ features }: { features: string | n
   return (
     <section
       id="accessibility"
-      className="bg-black px-4 py-14 pb-28 text-white md:px-8 md:pb-14"
+      className="bg-white px-4 py-14 pb-28 text-neutral-800 md:px-8 md:pb-14"
       aria-labelledby="accessibility-heading"
     >
       <div className="mx-auto max-w-5xl">
@@ -38,7 +38,7 @@ export function PublicAccessibilityFeatures({ features }: { features: string | n
           id="accessibility-heading"
           eyebrow="Fully Accessible Home"
           title="Accessibility Features"
-          tone="dark"
+          tone="light"
         />
         <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((label) => {
@@ -46,12 +46,12 @@ export function PublicAccessibilityFeatures({ features }: { features: string | n
             return (
               <li
                 key={label}
-                className="flex min-h-24 items-start gap-3 rounded-lg border border-white/20 bg-white/5 p-4"
+                className="flex min-h-24 items-start gap-3 rounded-lg border border-neutral-200 bg-white p-4"
               >
-                <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-white text-black">
+                <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
-                <p className="pt-2 text-base font-semibold leading-6 text-white">{label}</p>
+                <p className="pt-2 text-base font-semibold leading-6 text-neutral-900">{label}</p>
               </li>
             );
           })}

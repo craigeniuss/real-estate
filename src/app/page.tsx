@@ -73,7 +73,7 @@ export default async function HomePage() {
       </header>
 
       <main id="top">
-        <section className="bg-neutral-50 px-4 py-12 md:px-8 md:py-16">
+        <section className="bg-white px-4 py-12 md:px-8 md:py-16">
           <div className="mx-auto grid max-w-5xl gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-center">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
@@ -168,7 +168,7 @@ export default async function HomePage() {
           </div>
         </section>
 
-        <section id="listings" className="scroll-mt-20 bg-neutral-50 px-4 py-14 md:px-8 md:py-16">
+        <section id="listings" className="scroll-mt-20 bg-white px-4 py-14 md:px-8 md:py-16">
           <div className="mx-auto max-w-5xl">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Available now</p>
             <h2 className="mt-2 text-3xl font-black text-black">Public listings</h2>
@@ -232,7 +232,7 @@ export default async function HomePage() {
           </div>
         </section>
 
-        <section className="bg-neutral-50 px-4 py-14 md:px-8 md:py-16">
+        <section className="bg-white px-4 py-14 md:px-8 md:py-16">
           <div className="mx-auto grid max-w-5xl gap-8">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Start here</p>
@@ -277,20 +277,20 @@ export default async function HomePage() {
         </section>
       </main>
 
-      <footer className="bg-black px-4 py-12 text-center text-white md:px-8">
-        <p className="text-lg font-semibold">{LISTING_BROKERAGE}</p>
-        <p className="mt-2 text-sm text-white/80">
+      <footer className="border-t border-neutral-200 bg-white px-4 py-12 text-center text-neutral-800 md:px-8">
+        <p className="text-lg font-semibold text-primary">{LISTING_BROKERAGE}</p>
+        <p className="mt-2 text-sm text-neutral-600">
           {[LISTING_AGENT_NAME, LISTING_CALL_LABEL, email].filter(Boolean).join(" · ")}
         </p>
         <p className="mt-6">
-          <Link href="/login" className="text-sm font-semibold text-white underline-offset-4 hover:underline">
+          <Link href="/login" className="text-sm font-semibold text-primary underline-offset-4 hover:underline">
             Agent sign in
           </Link>
         </p>
       </footer>
 
       <div
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-white/15 bg-black px-3 pt-2 text-white shadow-[0_-8px_24px_rgba(0,0,0,0.28)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white px-3 pt-2 text-neutral-800 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] md:hidden"
         style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
       >
         <div className="grid grid-cols-3 gap-2">
@@ -302,13 +302,13 @@ export default async function HomePage() {
           </a>
           <a
             href="#sellers"
-            className="inline-flex min-h-11 items-center justify-center rounded-md border border-white/70 px-2 text-center text-xs font-semibold text-white"
+            className="inline-flex min-h-11 items-center justify-center rounded-md border border-primary px-2 text-center text-xs font-semibold text-primary"
           >
             Home worth
           </a>
           <a
             href={`tel:${LISTING_CALL_TEL}`}
-            className="inline-flex min-h-11 items-center justify-center rounded-md border border-white/40 px-2 text-center text-xs font-semibold text-white"
+            className="inline-flex min-h-11 items-center justify-center rounded-md border border-neutral-300 px-2 text-center text-xs font-semibold text-neutral-800"
           >
             Call
           </a>
