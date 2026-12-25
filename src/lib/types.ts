@@ -11,6 +11,8 @@ export type Profile = {
   brokerage: string | null;
   photo_url: string | null;
   logo_url: string | null;
+  bio: string | null;
+  bio_long: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -196,7 +198,10 @@ export type PropertyInput = {
 export type PublicListing = {
   property: Property;
   photos: PropertyPhoto[];
-  agent: Pick<Profile, "name" | "phone" | "email" | "brokerage" | "photo_url" | "logo_url">;
+  agent: Pick<
+    Profile,
+    "name" | "phone" | "email" | "brokerage" | "photo_url" | "logo_url" | "bio" | "bio_long"
+  >;
 };
 
 export type PublicSiteListing = {
@@ -210,7 +215,10 @@ export type PublicSiteListing = {
 };
 
 export type PublicSite = {
-  agent: Pick<Profile, "name" | "phone" | "email" | "brokerage" | "photo_url" | "logo_url">;
+  agent: Pick<
+    Profile,
+    "name" | "phone" | "email" | "brokerage" | "photo_url" | "logo_url" | "bio" | "bio_long"
+  >;
   homes_sold: number;
   sales_volume: number;
   listings: PublicSiteListing[];

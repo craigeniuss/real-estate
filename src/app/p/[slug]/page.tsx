@@ -215,7 +215,7 @@ export default async function PublicPropertyPage({
             description="Call, email, or send a showing request for this home."
           />
           <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-start">
-            <PublicAgentContact photoUrl={agent.photo_url} email={agent.email} />
+            <PublicAgentContact photoUrl={agent.photo_url} email={agent.email} bio={agent.bio} />
             <PublicInquiry slug={property.slug} />
           </div>
           <div className="mx-auto mt-10 max-w-lg">

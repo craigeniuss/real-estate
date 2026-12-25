@@ -2,11 +2,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { Mail, Phone } from "lucide-react";
 import {
-  LISTING_AGENT_BIO,
   LISTING_AGENT_NAME,
   LISTING_BROKERAGE,
   LISTING_CALL_LABEL,
   LISTING_CALL_TEL,
+  resolveAgentBio,
 } from "@/lib/listing-contact";
 
 function photoUnoptimized(url: string) {
@@ -16,9 +16,11 @@ function photoUnoptimized(url: string) {
 export function PublicAgentContact({
   photoUrl,
   email,
+  bio,
 }: {
   photoUrl: string | null;
   email: string | null;
+  bio?: string | null;
 }) {
   return (
     <div className="rounded-2xl border border-neutral-200 bg-neutral-50 p-6 text-center shadow-sm md:p-8 md:text-left">
@@ -51,7 +53,7 @@ export function PublicAgentContact({
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Listing agent</p>
           <h3 className="mt-1 text-2xl font-black text-black md:text-3xl">{LISTING_AGENT_NAME}</h3>
-          <p className="mt-2 text-base leading-7 text-neutral-700">{LISTING_AGENT_BIO}</p>
+          <p className="mt-2 text-base leading-7 text-neutral-700">{resolveAgentBio(bio)}</p>
           <p className="mt-3 text-sm font-medium text-neutral-500">{LISTING_BROKERAGE}</p>
           <p className="mt-3 text-sm leading-6 text-neutral-700">
             Considering a move?{" "}

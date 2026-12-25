@@ -5,13 +5,13 @@ import { PublicWebsiteLeadForm } from "@/components/public-website-lead-form";
 import { Button } from "@/components/ui/button";
 import { getPublicSite } from "@/lib/data";
 import {
-  LISTING_AGENT_BIO,
-  LISTING_AGENT_BIO_LONG,
   LISTING_AGENT_NAME,
   LISTING_BROKERAGE,
   LISTING_CALL_LABEL,
   LISTING_CALL_TEL,
   PUBLIC_TESTIMONIALS,
+  resolveAgentBio,
+  resolveAgentBioLong,
 } from "@/lib/listing-contact";
 import { formatCurrency } from "@/lib/utils";
 
@@ -30,6 +30,8 @@ export default async function HomePage() {
   const email = site.agent.email;
   const homesSold = site.homes_sold;
   const salesVolume = site.sales_volume;
+  const agentBio = resolveAgentBio(site.agent.bio);
+  const agentBioLong = resolveAgentBioLong(site.agent.bio_long);
 
   return (
     <div data-public-site className="min-h-screen bg-white text-neutral-800">
@@ -80,7 +82,7 @@ export default async function HomePage() {
               <h1 className="mt-3 text-4xl font-black leading-tight tracking-tight text-black md:text-5xl">
                 Buy, sell, or join the team with {LISTING_AGENT_NAME}.
               </h1>
-              <p className="mt-4 max-w-xl text-lg leading-8 text-neutral-600">{LISTING_AGENT_BIO}</p>
+              <p className="mt-4 max-w-xl text-lg leading-8 text-neutral-600">{agentBio}</p>
               <div className="mt-8 grid gap-3 sm:grid-cols-3">
                 <Button asChild size="lg" className="w-full">
                   <a href="#buyers">Get listing alerts</a>
@@ -148,7 +150,7 @@ export default async function HomePage() {
               <h2 className="mt-2 text-3xl font-black text-black md:text-4xl">{LISTING_AGENT_NAME}</h2>
               <p className="mt-2 text-sm font-medium text-neutral-500">{LISTING_BROKERAGE}</p>
               <p className="mt-4 max-w-2xl text-base leading-7 text-neutral-700 md:text-lg md:leading-8">
-                {LISTING_AGENT_BIO_LONG}
+                {agentBioLong}
               </p>
               <dl className="mt-6 grid gap-3 sm:grid-cols-2">
                 <div className="rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3">

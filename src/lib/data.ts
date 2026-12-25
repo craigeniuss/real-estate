@@ -467,14 +467,7 @@ export async function getPublicListing(slug: string): Promise<PublicListing | nu
       photos: state.photos
         .filter((photo) => photo.property_id === property.id)
         .sort((a, b) => a.order - b.order),
-      agent: {
-        name: state.profile.name,
-        phone: state.profile.phone,
-        email: state.profile.email,
-        brokerage: state.profile.brokerage,
-        photo_url: state.profile.photo_url ?? null,
-        logo_url: state.profile.logo_url ?? null,
-      },
+      agent: publicAgentFrom(state.profile),
     };
   }
 
@@ -488,7 +481,7 @@ export async function getPublicListing(slug: string): Promise<PublicListing | nu
     .maybeSingle();
   if (!property) return null;
 
-  const [{ data: photos }, { data: agent }] = await Promise.all([
+  const [{ data: photos }, agentResult] = await Promise.all([
     supabase
       .from("property_photos")
       .select("*")
@@ -496,22 +489,61 @@ export async function getPublicListing(slug: string): Promise<PublicListing | nu
       .order("order"),
     supabase
       .from("profiles")
-      .select("name, phone, email, brokerage, photo_url, logo_url")
+      .select("name, phone, email, brokerage, photo_url, logo_url, bio, bio_long")
       .eq("id", property.user_id)
       .maybeSingle(),
   ]);
 
+  let agent: {
+    name?: string | null;
+    phone?: string | null;
+    email?: string | null;
+    brokerage?: string | null;
+    photo_url?: string | null;
+    logo_url?: string | null;
+    bio?: string | null;
+    bio_long?: string | null;
+  } | null = agentResult.data;
+  if (agentResult.error && (isMissingColumn(agentResult.error, "bio") || isMissingColumn(agentResult.error, "bio_long"))) {
+    const fallback = await supabase
+      .from("profiles")
+      .select("name, phone, email, brokerage, photo_url, logo_url")
+      .eq("id", property.user_id)
+      .maybeSingle();
+    agent = fallback.data;
+  }
+
   return {
     property: property as Property,
     photos: (photos ?? []) as PropertyPhoto[],
-    agent: {
-      name: agent?.name ?? null,
-      phone: agent?.phone ?? null,
-      email: agent?.email ?? null,
-      brokerage: agent?.brokerage ?? null,
-      photo_url: agent?.photo_url ?? null,
-      logo_url: agent?.logo_url ?? null,
-    },
+    agent: publicAgentFrom(agent),
+  };
+}
+
+function publicAgentFrom(
+  agent:
+    | {
+        name?: string | null;
+        phone?: string | null;
+        email?: string | null;
+        brokerage?: string | null;
+        photo_url?: string | null;
+        logo_url?: string | null;
+        bio?: string | null;
+        bio_long?: string | null;
+      }
+    | null
+    | undefined,
+): PublicListing["agent"] {
+  return {
+    name: agent?.name ?? null,
+    phone: agent?.phone ?? null,
+    email: agent?.email ?? null,
+    brokerage: agent?.brokerage ?? null,
+    photo_url: agent?.photo_url ?? null,
+    logo_url: agent?.logo_url ?? null,
+    bio: agent?.bio ?? null,
+    bio_long: agent?.bio_long ?? null,
   };
 }
 
@@ -535,17 +567,19 @@ function demoPublicSite(): PublicSite {
       };
     });
   return {
-    agent: {
-      name: state.profile.name,
-      phone: state.profile.phone,
-      email: state.profile.email,
-      brokerage: state.profile.brokerage,
-      photo_url: state.profile.photo_url ?? null,
-      logo_url: state.profile.logo_url ?? null,
-    },
+    agent: publicAgentFrom(state.profile),
     homes_sold: sold.length,
     sales_volume: sold.reduce((sum, property) => sum + (property.price ?? 0), 0),
     listings,
+  };
+}
+
+export async function getAgentSalesStats(): Promise<{ homes_sold: number; sales_volume: number }> {
+  const properties = await listProperties();
+  const sold = properties.filter((property) => property.stage === "sold");
+  return {
+    homes_sold: sold.length,
+    sales_volume: sold.reduce((sum, property) => sum + (property.price ?? 0), 0),
   };
 }
 
@@ -592,14 +626,7 @@ export async function getPublicSite(): Promise<PublicSite> {
   }
 
   return {
-    agent: {
-      name: agent?.name ?? null,
-      phone: agent?.phone ?? null,
-      email: agent?.email ?? null,
-      brokerage: agent?.brokerage ?? null,
-      photo_url: agent?.photo_url ?? null,
-      logo_url: agent?.logo_url ?? null,
-    },
+    agent: publicAgentFrom(agent),
     homes_sold: Number(payload.homes_sold ?? 0) || 0,
     sales_volume: Number(payload.sales_volume ?? 0) || 0,
     listings: (properties ?? []).map((property) => ({
