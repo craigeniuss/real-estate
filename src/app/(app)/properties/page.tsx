@@ -3,7 +3,6 @@ import { PROPERTY_STAGES, STAGE_LABELS } from "@/lib/constants";
 import { listBoardCustomColumns, listPhotoSummaries, listProperties } from "@/lib/data";
 import type { Property } from "@/lib/types";
 import { PropertiesBoard } from "@/components/properties-board";
-import { PropertyPhotoDropzone } from "@/components/property-photo-dropzone";
 import { TransactionOverview } from "@/components/transaction-overview";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -78,19 +77,6 @@ export default async function PropertiesPage({
         customColumnsReady={customColumns.ready}
         customColumnTypesReady={customColumns.typesReady}
       />
-
-      <div className="rounded-lg border border-[#d0d4e4] bg-white p-4">
-        <p className="mb-2 text-sm font-semibold text-[#323338]">Upload property photos</p>
-        <p className="mb-3 text-sm text-[#676879]">
-          Drag and drop images onto a property. Uploads use the existing property photo storage.
-        </p>
-        <PropertyPhotoDropzone
-          properties={filtered.map((property) => ({
-            id: property.id,
-            address: property.address,
-          }))}
-        />
-      </div>
     </div>
   );
 }
