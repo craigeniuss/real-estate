@@ -206,8 +206,8 @@ export default async function DashboardPage() {
         <CardHeader>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <CardTitle>Active transactions</CardTitle>
-            <Link href="/transactions" className="text-sm font-semibold text-primary">
-              Open transaction manager
+            <Link href="/properties" className="text-sm font-semibold text-primary">
+              Open properties
             </Link>
           </div>
           <p className="text-sm text-muted-foreground">

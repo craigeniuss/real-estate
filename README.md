@@ -49,7 +49,7 @@ Keep **Allow new users to sign up** on. Keep the default email templates, includ
 | --- | --- |
 | `/` | Public marketing site for Craig Collette / Equity Real Estate – Prosper Group |
 | `/login`, `/auth/callback`, `/auth/reset-password` | Public |
-| `/dashboard`, `/contacts`, `/groups`, `/properties`, `/transactions`, `/email`, `/automations`, `/recruiting/pipeline`, `/marketing`, `/settings` | Signed-in agent, email and password or Google |
+| `/dashboard`, `/contacts`, `/groups`, `/properties`, `/transactions/new`, `/transactions/[id]`, `/email`, `/automations`, `/recruiting/pipeline`, `/marketing`, `/settings` | Signed-in agent, email and password or Google. The transaction overview lives at the top of `/properties`; `/transactions` redirects there. Settings opens from the signed-in user name. |
 | `/recruiting` | Public recruiting page and interest form |
 | `/p/[slug]` | Public when `public_visible` is true |
 
