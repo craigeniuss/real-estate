@@ -5,7 +5,7 @@ Real estate CRM and property management: contacts, follow-ups, transaction deadl
 ## Stack
 
 - Next.js App Router, Tailwind CSS, shadcn-style UI
-- Supabase Auth (email and password), Postgres, and Storage
+- Supabase Auth (email and password, plus optional Google), Postgres, and Storage
 
 ## Run locally
 
@@ -17,7 +17,7 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-If the Supabase env vars are empty, the app still boots. `/login` stays reviewable and shows a setup message. Email and password is the only way into the CRM; there is no sample-workspace bypass. Public pages at `/p/[slug]` stay open without login.
+If the Supabase env vars are empty, the app still boots. `/login` stays reviewable and shows a setup message. Email and password is the default way into the CRM; Google sign-in is available after the Google provider is enabled in Supabase. There is no sample-workspace bypass. Public pages at `/p/[slug]` stay open without login.
 
 ## Environment variables
 
@@ -38,7 +38,8 @@ The anon key is meant for the browser. Access is enforced with Row Level Securit
 4. For the free plan, turn off **Confirm email** under **Authentication** so a new account can sign in immediately without another email. Hosted projects turn Confirm email on by default.
 5. Under **Authentication → URL Configuration**, set **Site URL** to `https://real-estate-gamma-pink.vercel.app`. Add that origin as a **Redirect URL**. Also add `https://real-estate-gamma-pink.vercel.app/auth/callback` so a confirmation email can return to the app if Confirm email is left on, and add `https://real-estate-gamma-pink.vercel.app/auth/reset-password` so the default **Reset password** email can return to the set-password page. For local development, set Site URL to `http://localhost:3000` and add `http://localhost:3000/auth/callback` and `http://localhost:3000/auth/reset-password`.
 6. Copy the project URL and anon key into the env vars above.
-7. Restart the dev server.
+7. Optional Google sign-in: create a Google Cloud web client, set its authorized redirect to the Supabase callback (`https://<project-ref>.supabase.co/auth/v1/callback`), then paste that client’s id and secret into **Authentication → Providers → Google**. Keep `https://real-estate-gamma-pink.vercel.app/auth/callback` on the Supabase redirect allow list. Do not put the Google client secret in this repo or in Vercel.
+8. Restart the dev server.
 
 Keep **Allow new users to sign up** on. Keep the default email templates, including the default **Reset password** email. Do not add `{{ .Token }}` and do not edit the reset template. After a successful sign-in or account creation, the app creates or updates the agent's `profiles` row and opens the dashboard. If Confirm email is on, signup sends the default confirmation email; opening that link returns through `/auth/callback`. If sign-in fails because the email or password is incorrect, **Forgot my password** asks for the email and sends the default reset email. Opening that link returns to `/auth/reset-password`, where the user sets a new password and then signs in. Fill in name, phone, email, and brokerage on **Profile** so public listing pages can show agent contact. Profile phone is a listing contact field; sign-in does not set or require it.
 
@@ -48,7 +49,7 @@ Keep **Allow new users to sign up** on. Keep the default email templates, includ
 | --- | --- |
 | `/` | Public marketing site for Craig Collette / Equity Real Estate – Prosper Group |
 | `/login`, `/auth/callback`, `/auth/reset-password` | Public |
-| `/dashboard`, `/contacts`, `/groups`, `/properties`, `/transactions`, `/email`, `/automations`, `/recruiting/pipeline`, `/marketing`, `/settings` | Signed-in agent, email and password only |
+| `/dashboard`, `/contacts`, `/groups`, `/properties`, `/transactions`, `/email`, `/automations`, `/recruiting/pipeline`, `/marketing`, `/settings` | Signed-in agent, email and password or Google |
 | `/recruiting` | Public recruiting page and interest form |
 | `/p/[slug]` | Public when `public_visible` is true |
 
