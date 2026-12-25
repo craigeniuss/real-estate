@@ -30,6 +30,7 @@ function readDates(formData: FormData) {
 
 function revalidateTransactions(transactionId?: string, contactId?: string | null, propertyId?: string | null) {
   revalidatePath("/transactions");
+  revalidatePath("/properties");
   revalidatePath("/dashboard");
   revalidatePath("/contacts");
   if (transactionId) revalidatePath(`/transactions/${transactionId}`);

@@ -25,7 +25,7 @@ export default async function NewTransactionPage({
           <p className="text-muted-foreground">Start from a contact or a listing.</p>
         </div>
         <Button asChild variant="outline">
-          <Link href="/transactions">Back to transactions</Link>
+          <Link href="/properties">Back to properties</Link>
         </Button>
       </div>
       <Card>

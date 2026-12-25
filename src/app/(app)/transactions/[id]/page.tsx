@@ -72,6 +72,9 @@ export default async function TransactionDetailPage({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link href="/properties">Back to properties</Link>
+          </Button>
           {transaction.contact_id ? (
             <Button asChild variant="outline">
               <Link href={`/contacts/${transaction.contact_id}`}>Open contact</Link>

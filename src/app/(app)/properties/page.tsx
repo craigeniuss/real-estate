@@ -4,6 +4,7 @@ import { listBoardCustomColumns, listPhotoSummaries, listProperties } from "@/li
 import type { Property } from "@/lib/types";
 import { PropertiesBoard } from "@/components/properties-board";
 import { PropertyPhotoDropzone } from "@/components/property-photo-dropzone";
+import { TransactionOverview } from "@/components/transaction-overview";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 
@@ -25,12 +26,12 @@ export default async function PropertiesPage({
   const filtered = properties.filter((property) => !stageFilter || property.stage === stageFilter);
 
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-serif text-3xl text-primary">Properties</h1>
           <p className="text-muted-foreground">
-            Board view of stages, listing facts, photos, and public pages.
+            Deals, stages, listing facts, photos, and public pages.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -44,6 +45,8 @@ export default async function PropertiesPage({
           </Button>
         </div>
       </div>
+
+      <TransactionOverview />
 
       <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#d0d4e4] bg-white px-3 py-2">
         <span className="rounded-md bg-primary px-3 py-1 text-sm font-semibold text-primary-foreground">
