@@ -11,6 +11,8 @@ export const demoProfile: Profile = {
   brokerage: "INVESTable Realty",
   photo_url: null,
   logo_url: null,
+  bio: null,
+  bio_long: null,
   created_at: "2026-01-04T12:00:00.000Z",
   updated_at: "2026-01-04T12:00:00.000Z",
 };

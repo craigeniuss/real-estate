@@ -3,6 +3,15 @@ export const LISTING_AGENT_BIO =
   "Local expert focused on accessible and ground-floor homes.";
 export const LISTING_AGENT_BIO_LONG =
   "Craig Collette helps buyers and sellers across Utah County with Equity Real Estate – Prosper Group. The work centers on clear advice, accessible and ground-floor homes, and a steady process from first showing through closing.";
+
+export function resolveAgentBio(bio?: string | null, fallback = LISTING_AGENT_BIO) {
+  const text = bio?.trim();
+  return text || fallback;
+}
+
+export function resolveAgentBioLong(bioLong?: string | null) {
+  return resolveAgentBio(bioLong, LISTING_AGENT_BIO_LONG);
+}
 export const LISTING_BROKERAGE = "Equity Real Estate – Prosper Group";
 export const LISTING_CALL_LABEL = "(801) 864-1655";
 export const LISTING_CALL_TEL = "8018641655";

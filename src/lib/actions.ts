@@ -196,24 +196,74 @@ function readProperty(formData: FormData): PropertyInput {
 export async function saveProfile(formData: FormData) {
   const user = await requireUser();
   const supabase = await createClient();
-  const { data: existing } = await supabase
+  const existingResult = await supabase
     .from("profiles")
-    .select("photo_url, logo_url")
+    .select("photo_url, logo_url, bio, bio_long")
     .eq("id", user.id)
     .maybeSingle();
+  let photoUrl = existingResult.data?.photo_url ?? null;
+  let logoUrl = existingResult.data?.logo_url ?? null;
+  let bio = existingResult.data?.bio ?? null;
+  let bioLong = existingResult.data?.bio_long ?? null;
+  const bioReady = !existingResult.error;
+  if (existingResult.error) {
+    const fallback = await supabase
+      .from("profiles")
+      .select("photo_url, logo_url")
+      .eq("id", user.id)
+      .maybeSingle();
+    photoUrl = fallback.data?.photo_url ?? null;
+    logoUrl = fallback.data?.logo_url ?? null;
+    bio = null;
+    bioLong = null;
+  }
   const { error } = await supabase.from("profiles").upsert({
     id: user.id,
     name: emptyToNull(formData.get("name")),
     phone: formatStoredPhone(formData.get("phone")),
     email: emptyToNull(formData.get("email")),
     brokerage: emptyToNull(formData.get("brokerage")),
-    photo_url: existing?.photo_url ?? null,
-    logo_url: existing?.logo_url ?? null,
+    photo_url: photoUrl,
+    logo_url: logoUrl,
+    ...(bioReady ? { bio, bio_long: bioLong } : {}),
     updated_at: new Date().toISOString(),
   });
   if (error) throw new Error(error.message);
   revalidatePath("/settings");
   revalidatePath("/dashboard");
+  revalidatePath("/");
+  revalidatePath("/p", "layout");
+  redirect("/settings?saved=1");
+}
+
+export async function saveAgentBio(formData: FormData) {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const { data: existing } = await supabase
+    .from("profiles")
+    .select("photo_url, logo_url, name, phone, email, brokerage")
+    .eq("id", user.id)
+    .maybeSingle();
+  const { error } = await supabase.from("profiles").upsert({
+    id: user.id,
+    name: existing?.name ?? null,
+    phone: existing?.phone ?? null,
+    email: existing?.email ?? null,
+    brokerage: existing?.brokerage ?? null,
+    photo_url: existing?.photo_url ?? null,
+    logo_url: existing?.logo_url ?? null,
+    bio: emptyToNull(formData.get("bio")),
+    bio_long: emptyToNull(formData.get("bio_long")),
+    updated_at: new Date().toISOString(),
+  });
+  if (error) {
+    if (/bio|schema cache|could not find/i.test(error.message)) {
+      throw new Error("Run the agent bio SQL migration before saving the public-site bio.");
+    }
+    throw new Error(error.message);
+  }
+  revalidatePath("/settings");
+  revalidatePath("/");
   revalidatePath("/p", "layout");
   redirect("/settings?saved=1");
 }
@@ -242,6 +292,7 @@ export async function uploadProfilePhoto(formData: FormData) {
   });
   if (error) throw new Error(error.message);
   revalidatePath("/settings");
+  revalidatePath("/");
   revalidatePath("/p", "layout");
 }
 
@@ -269,6 +320,7 @@ export async function uploadBrokerageLogo(formData: FormData) {
   });
   if (error) throw new Error(error.message);
   revalidatePath("/settings");
+  revalidatePath("/");
   revalidatePath("/p", "layout");
 }
 

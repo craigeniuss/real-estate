@@ -13,10 +13,8 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
-  Settings,
   Users,
   Bell,
-  Search,
   Workflow,
   X,
 } from "lucide-react";
@@ -34,7 +32,6 @@ const NAV = [
   { href: "/email", label: "Email", icon: Mail },
   { href: "/recruiting/pipeline", label: "Recruiting", icon: Briefcase },
   { href: "/marketing", label: "Marketing", icon: Megaphone },
-  { href: "/settings", label: "Settings", icon: Settings },
 ];
 
 const NAV_COLLAPSED_KEY = "investable-nav-collapsed";
@@ -82,8 +79,8 @@ export function AppShell({
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-3 px-4 md:px-8">
-          <Link href="/dashboard" className="font-serif text-xl text-primary">
+        <div className="mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-2 px-3 md:gap-3 md:px-8">
+          <Link href="/dashboard" className="shrink-0 font-serif text-xl text-primary">
             INVESTable
           </Link>
           <form action="/search" className="hidden min-w-0 flex-1 md:block">
@@ -93,17 +90,10 @@ export function AppShell({
               className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
             />
           </form>
-          <div className="flex items-center gap-2">
-            <Link
-              href="/search"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border md:hidden"
-              aria-label="Search"
-            >
-              <Search className="h-4 w-4" />
-            </Link>
+          <div className="flex min-w-0 items-center gap-1.5 md:gap-2">
             <Link
               href="/notifications"
-              className="relative inline-flex h-9 w-9 items-center justify-center rounded-md border border-border"
+              className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border"
               aria-label="Notifications"
             >
               <Bell className="h-4 w-4" />
@@ -113,18 +103,29 @@ export function AppShell({
                 </span>
               ) : null}
             </Link>
-            <p className="hidden text-sm text-muted-foreground lg:block">{agentName}</p>
-            <form action={signOut}>
-              <Button type="submit" variant="outline" size="sm">
+            <Link
+              href="/settings"
+              aria-label={`${agentName}, open settings`}
+              className={cn(
+                "min-w-0 max-w-[9.5rem] truncate text-sm font-semibold sm:max-w-[12rem] md:max-w-[16rem]",
+                pathname.startsWith("/settings")
+                  ? "text-primary"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {agentName}
+            </Link>
+            <form action={signOut} className="shrink-0">
+              <Button type="submit" variant="outline" size="sm" className="px-2 md:px-3" aria-label="Log out">
                 <LogOut className="h-4 w-4" />
-                Log out
+                <span className="hidden md:inline">Log out</span>
               </Button>
             </form>
             <Button
               type="button"
               variant="outline"
               size="icon"
-              className="md:hidden"
+              className="h-9 w-9 shrink-0 md:hidden"
               aria-label={open ? "Close menu" : "Open menu"}
               onClick={() => setOpen((value) => !value)}
             >
@@ -134,6 +135,18 @@ export function AppShell({
         </div>
         {open ? (
           <nav className="grid gap-1 border-t border-border px-3 py-3 md:hidden">
+            <Link
+              href="/search"
+              onClick={() => setOpen(false)}
+              className={cn(
+                "rounded-md px-3 py-2 text-sm font-semibold",
+                pathname.startsWith("/search")
+                  ? "bg-primary text-primary-foreground"
+                  : "text-foreground hover:bg-muted",
+              )}
+            >
+              Search
+            </Link>
             {NAV.map((item) => (
               <Link
                 key={item.href}
@@ -201,7 +214,7 @@ export function AppShell({
         <main className="min-w-0 flex-1 px-4 py-6 pb-28 md:px-8 md:pb-8">{children}</main>
       </div>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-9 border-t border-border bg-card md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-8 border-t border-border bg-card md:hidden">
         {NAV.map((item) => {
           const Icon = item.icon;
           const active = pathname.startsWith(item.href);
