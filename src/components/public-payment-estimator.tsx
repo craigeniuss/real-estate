@@ -117,7 +117,7 @@ export function PublicPaymentEstimator({
     <section
       id="payment"
       aria-labelledby="payment-heading"
-      className="mx-auto w-full max-w-3xl scroll-mt-20 scroll-mb-28 rounded-2xl border border-neutral-200 bg-neutral-50 p-5 text-left shadow-sm md:scroll-mb-0 md:p-8"
+      className="mx-auto w-full max-w-3xl scroll-mt-20 scroll-mb-28 rounded-2xl border border-neutral-200 bg-white p-5 text-left shadow-sm md:scroll-mb-0 md:p-8"
     >
       <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
         Payment estimator
@@ -206,29 +206,29 @@ export function PublicPaymentEstimator({
         </Field>
       </div>
 
-      <div className="mt-6 rounded-xl bg-black px-5 py-5 text-white" aria-live="polite">
-        <p className="text-sm font-semibold uppercase tracking-[0.14em] text-white/70">
+      <div className="mt-6 rounded-xl border border-neutral-200 bg-white px-5 py-5 text-neutral-800" aria-live="polite">
+        <p className="text-sm font-semibold uppercase tracking-[0.14em] text-primary">
           Estimated monthly payment
         </p>
-        <p data-payment-total className="mt-2 text-4xl font-semibold tracking-tight md:text-5xl">
+        <p data-payment-total className="mt-2 text-4xl font-semibold tracking-tight text-black md:text-5xl">
           {money(estimate.total)}
         </p>
-        <dl className="mt-4 grid gap-2 text-sm text-white/85 sm:grid-cols-2">
+        <dl className="mt-4 grid gap-2 text-sm text-neutral-600 sm:grid-cols-2">
           <div className="flex justify-between gap-3 sm:block">
             <dt>Principal & interest</dt>
-            <dd className="font-semibold text-white">{money(estimate.principalAndInterest)}</dd>
+            <dd className="font-semibold text-neutral-900">{money(estimate.principalAndInterest)}</dd>
           </div>
           <div className="flex justify-between gap-3 sm:block">
             <dt>Property taxes</dt>
-            <dd className="font-semibold text-white">{money(estimate.taxes)}</dd>
+            <dd className="font-semibold text-neutral-900">{money(estimate.taxes)}</dd>
           </div>
           <div className="flex justify-between gap-3 sm:block">
             <dt>Insurance</dt>
-            <dd className="font-semibold text-white">{money(estimate.insurance)}</dd>
+            <dd className="font-semibold text-neutral-900">{money(estimate.insurance)}</dd>
           </div>
           <div className="flex justify-between gap-3 sm:block">
             <dt>HOA</dt>
-            <dd className="font-semibold text-white">{money(estimate.hoa)}</dd>
+            <dd className="font-semibold text-neutral-900">{money(estimate.hoa)}</dd>
           </div>
         </dl>
       </div>

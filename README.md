@@ -89,7 +89,7 @@ Generating **Top selling features** uses that same account connection. Generatio
 
 Optional overrides: `XAI_BASE_URL`, `XAI_MODEL`, `OPENROUTER_BASE_URL`, `OPENROUTER_MODEL`. Do not commit those values.
 
-Property photos upload to the `property-photos` storage bucket under `{user_id}/{property_id}/...`. The properties page and each property record accept drag-and-drop image uploads into that bucket. Agent profile photos use `{user_id}/profile/...` in the same bucket.
+Property photos upload to the `property-photos` storage bucket under `{user_id}/{property_id}/...`. Each property record accepts drag-and-drop image uploads into that bucket. Agent profile photos use `{user_id}/profile/...` in the same bucket.
 
 ## Public site and listing inquiries
 
