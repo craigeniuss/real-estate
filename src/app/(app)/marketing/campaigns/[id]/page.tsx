@@ -4,8 +4,6 @@ import { deleteMarketingCampaign, sendSavedCampaign } from "@/lib/marketing-acti
 import { getMarketingCampaign, listEmailPropertyOptions } from "@/lib/marketing-data";
 import { getEmailWorkspace } from "@/lib/email-data";
 import { formatCampaignStatus } from "@/lib/marketing";
-import { marketingEmailConfigured } from "@/lib/marketing-send";
-import { MarketingProviderNotice } from "@/components/marketing/marketing-setup-notice";
 import { TemplatePreview } from "@/components/email/template-preview";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -34,7 +32,6 @@ export default async function CampaignDetailPage({
   const tagNames = email.tags
     .filter((tag) => campaign.audience.tagIds.includes(tag.id))
     .map((tag) => tag.name);
-  const configured = marketingEmailConfigured();
   const headerStore = await headers();
   const host = headerStore.get("x-forwarded-host") || headerStore.get("host") || "localhost:3000";
   const proto = headerStore.get("x-forwarded-proto") || "http";
@@ -42,7 +39,6 @@ export default async function CampaignDetailPage({
   return (
     <div className="grid min-w-0 gap-4">
       {notice ? <p className="rounded-md border border-primary bg-muted px-3 py-2 text-sm">{notice}</p> : null}
-      {notice ? null : <MarketingProviderNotice configured={configured} />}
       <Card className="min-w-0">
         <CardHeader>
           <CardTitle>{campaign.name}</CardTitle>

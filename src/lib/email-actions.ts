@@ -22,6 +22,8 @@ function revalidateEmail(templateId?: string) {
   revalidatePath("/email/subscribers");
   revalidatePath("/email/templates");
   revalidatePath("/marketing");
+  revalidatePath("/marketing/lists");
+  revalidatePath("/marketing/subscribers");
   revalidatePath("/marketing/templates");
   if (templateId) {
     revalidatePath(`/email/templates/${templateId}`);
@@ -371,7 +373,7 @@ export async function createEmailTemplate(formData: FormData) {
     .single();
   if (error) throw new Error(error.message);
   revalidateEmail(data.id);
-  redirect(`/email/templates/${data.id}`);
+  redirect(`/marketing/templates/${data.id}`);
 }
 
 export async function saveEmailTemplate(input: {
@@ -435,7 +437,7 @@ export async function duplicateEmailTemplate(formData: FormData) {
     .single();
   if (error) throw new Error(error.message);
   revalidateEmail(data.id);
-  redirect(`/email/templates/${data.id}`);
+  redirect(`/marketing/templates/${data.id}`);
 }
 
 export async function deleteEmailTemplate(formData: FormData) {
@@ -449,5 +451,5 @@ export async function deleteEmailTemplate(formData: FormData) {
     .eq("user_id", user.id);
   if (error) throw new Error(error.message);
   revalidateEmail();
-  redirect("/email/templates");
+  redirect("/marketing/templates");
 }

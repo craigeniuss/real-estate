@@ -48,13 +48,13 @@ export function CampaignForm({
       </label>
 
       <fieldset className="grid gap-2">
-        <legend className="text-sm font-semibold">Email lists</legend>
+        <legend className="text-sm font-semibold">Lists</legend>
         <p className="text-sm text-muted-foreground">
-          Campaigns send to the Email lists already managed in Email. SOI and Past Clients are kept
+          Campaigns send to the lists on this Marketing page. SOI and Past Clients are kept
           in sync from CRM contacts.
         </p>
         {lists.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Create a list in Email, or sync SOI and Past Clients.</p>
+          <p className="text-sm text-muted-foreground">Create a list, or sync SOI and Past Clients.</p>
         ) : (
           <div className="grid gap-2 sm:grid-cols-2">
             {lists.map((list) => (
@@ -68,9 +68,9 @@ export function CampaignForm({
       </fieldset>
 
       <fieldset className="grid gap-2">
-        <legend className="text-sm font-semibold">Email tags</legend>
+        <legend className="text-sm font-semibold">Tags</legend>
         {tags.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Add tags on Email subscribers, then select them here.</p>
+          <p className="text-sm text-muted-foreground">Add tags on subscribers, then select them here.</p>
         ) : (
           <div className="grid gap-2 sm:grid-cols-2">
             {tags.map((tag) => (

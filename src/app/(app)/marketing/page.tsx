@@ -2,20 +2,15 @@ import Link from "next/link";
 import { deleteMarketingCampaign } from "@/lib/marketing-actions";
 import { listMarketingCampaigns } from "@/lib/marketing-data";
 import { formatCampaignStatus } from "@/lib/marketing";
-import { marketingEmailConfigured } from "@/lib/marketing-send";
 import { EmptyState } from "@/components/empty-state";
-import { MarketingProviderNotice, MarketingSetupNotice } from "@/components/marketing/marketing-setup-notice";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default async function MarketingPage() {
-  const { ready, emailReady, campaigns } = await listMarketingCampaigns();
-  const configured = marketingEmailConfigured();
+  const { campaigns } = await listMarketingCampaigns();
 
   return (
     <div className="grid gap-6">
-      {!ready || !emailReady ? <MarketingSetupNotice emailReady={emailReady} /> : null}
-      <MarketingProviderNotice configured={configured} />
       <div className="flex flex-wrap gap-2">
         <Button asChild>
           <Link href="/marketing/campaigns/new">New campaign</Link>
@@ -24,7 +19,7 @@ export default async function MarketingPage() {
           <Link href="/marketing/templates">Templates</Link>
         </Button>
         <Button asChild variant="outline">
-          <Link href="/email/lists">Email lists</Link>
+          <Link href="/marketing/lists">Lists</Link>
         </Button>
       </div>
 
@@ -36,7 +31,7 @@ export default async function MarketingPage() {
           {campaigns.length === 0 ? (
             <EmptyState
               title="No campaigns yet"
-              detail="Create a campaign, pick Email lists or tags, then send or schedule it."
+              detail="Create a campaign, pick lists or tags, then send or schedule it."
             />
           ) : (
             campaigns.map((campaign) => (
