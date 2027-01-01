@@ -11,14 +11,19 @@ const ITEMS = [
     match: (path: string) => path === "/marketing" || path.startsWith("/marketing/campaigns"),
   },
   {
+    href: "/marketing/lists",
+    label: "Lists",
+    match: (path: string) => path.startsWith("/marketing/lists"),
+  },
+  {
+    href: "/marketing/subscribers",
+    label: "Subscribers",
+    match: (path: string) => path.startsWith("/marketing/subscribers"),
+  },
+  {
     href: "/marketing/templates",
     label: "Templates",
     match: (path: string) => path.startsWith("/marketing/templates"),
-  },
-  {
-    href: "/marketing/lists",
-    label: "Lists and tags",
-    match: (path: string) => path.startsWith("/marketing/lists"),
   },
 ];
 

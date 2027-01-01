@@ -8,7 +8,6 @@ import {
 import { getEmailWorkspace } from "@/lib/email-data";
 import { MARKETING_CATEGORIES } from "@/lib/marketing";
 import { EmptyState } from "@/components/empty-state";
-import { MarketingSetupNotice } from "@/components/marketing/marketing-setup-notice";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -20,12 +19,11 @@ export default async function MarketingTemplatesPage() {
 
   return (
     <div className="grid gap-6">
-      {!workspace.ready ? <MarketingSetupNotice emailReady={false} /> : null}
       <Card>
         <CardHeader>
           <CardTitle>Create template</CardTitle>
           <p className="text-sm text-muted-foreground">
-            Templates are stored with Email templates, so edits here also appear in Email.
+            Build listing emails with headings, text, images, buttons, and property cards. Category starters appear automatically.
           </p>
         </CardHeader>
         <CardContent>

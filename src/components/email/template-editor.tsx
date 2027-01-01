@@ -30,7 +30,7 @@ const BLOCK_LABELS: Record<EmailBlockType, string> = {
 export function TemplateEditor({
   template,
   properties,
-  showCategory = false,
+  showCategory = true,
 }: {
   template: EmailTemplate;
   properties: EmailPropertyOption[];

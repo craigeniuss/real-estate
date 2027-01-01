@@ -63,10 +63,9 @@ export function RecruitingTemplates({
         <CardHeader>
           <CardTitle>Recruiting email templates</CardTitle>
           <p className="text-sm text-muted-foreground">
-            These templates stay available for Marketing Manager. Email can already store matching
-            templates named Recruiting
-            {marketingReady ? ", and those copies are kept in Email." : "."} Until Marketing Manager
-            can send, use the send path below.
+            These templates stay available for Marketing. Matching templates named Recruiting
+            {marketingReady ? " are copied into Marketing templates." : " can be copied into Marketing templates."} Until
+            Marketing can send, use the send path below.
           </p>
         </CardHeader>
         <CardContent className="grid gap-4">

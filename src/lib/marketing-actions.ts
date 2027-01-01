@@ -33,6 +33,7 @@ function revalidateMarketing(extra?: string) {
   revalidatePath("/marketing/templates");
   revalidatePath("/marketing/campaigns");
   revalidatePath("/marketing/lists");
+  revalidatePath("/marketing/subscribers");
   revalidatePath("/email");
   revalidatePath("/email/lists");
   revalidatePath("/email/templates");
